@@ -76,6 +76,27 @@
   .obs-panel .field-label{ margin:3px 2px 0; color:#9ab2cc; }
   .obs-panel .hand-scroll{ min-height:120px; padding:6px; }
   .obs-card{ opacity:.97; }
+  /* 융합 화면 */
+  .fusion-recipe{ display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 12px; margin:16px auto; max-width:440px; }
+  .fus-slot{ display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .fus-cnt{ font-size:11px; color:var(--ink-soft); }
+  .fus-plus, .fus-arrow{ font-size:22px; font-weight:900; color:#98a2b8; }
+  .fusion-help{ position:absolute; right:4px; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:#22344f; color:#cfe0ff; font-weight:800; cursor:pointer; font-size:15px; }
+  /* 융합 연출(흰 번쩍임·깜빡임 없음) */
+  #fusion-fx{ position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(8,11,18,.9); gap:10px; padding:16px; }
+  .fus-orbs{ position:relative; width:170px; height:120px; }
+  .fus-orb{ position:absolute; top:50%; width:54px; height:54px; border-radius:50%; margin-top:-27px; box-shadow:0 0 18px rgba(0,0,0,.4); }
+  .fus-orb.a{ left:8px; background:#f59f00; animation:fusMergeA .8s ease-in forwards; }
+  .fus-orb.b{ right:8px; background:#339af0; animation:fusMergeB .8s ease-in forwards; }
+  @keyframes fusMergeA{ 0%{left:8px;} 100%{left:58px;} }
+  @keyframes fusMergeB{ 0%{right:8px;} 100%{right:58px;} }
+  .fus-glow{ position:absolute; left:50%; top:50%; width:150px; height:150px; border-radius:50%; margin:-75px 0 0 -75px; transform:scale(.3); opacity:0; background:radial-gradient(circle, rgba(255,170,60,.85) 0%, rgba(90,140,255,.5) 55%, rgba(90,140,255,0) 75%); animation:fusGlow 1s ease-out .55s forwards; }
+  @keyframes fusGlow{ 0%{opacity:0;transform:scale(.3);} 45%{opacity:1;} 100%{opacity:0;transform:scale(1.25);} }
+  .fus-msg{ font-size:26px; font-weight:900; opacity:0; animation:fusMsg .4s ease-out forwards; }
+  @keyframes fusMsg{ from{opacity:0;transform:scale(.6);} to{opacity:1;transform:scale(1);} }
+  .fus-msg.ok{ color:#ffd43b; }
+  .fus-msg.no{ color:#f4757a; }
+  .fus-skip{ margin-top:14px; font-size:12px; color:#8793a7; }
   #boss30-trans{ position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:rgba(5,8,14,.86); overflow:hidden; transition:background .25s ease; }
   body.b30-lock{ overflow:hidden; }
   .b30-count{ font-size:120px; font-weight:900; color:#fff; text-shadow:0 0 30px rgba(255,80,80,.85), 0 0 10px #fff; position:relative; z-index:2; }
@@ -440,7 +461,7 @@ const ELEMENTS = {
   H:  { symbol:"H",  name:"수소", number:1,  group:"1족",     cost:1, atk:1, hp:2,
         passive:null
         },
-  O:  { symbol:"O",  name:"산소", number:8,  group:"산소족",   cost:2, atk:1, hp:3,
+  O:  { symbol:"O",  name:"산소", number:8,  group:"산소족",   cost:2, atk:2, hp:3,
         passive:{ kind:"allyAtkUp", value:1, short:"연소 지원", label:"내 다른 원소의 공격력을 1 높여줘요" }
         },
   N:  { symbol:"N",  name:"질소", number:7,  group:"질소족",   cost:2, atk:1, hp:3,
@@ -562,6 +583,12 @@ const ELEMENTS = {
   Ni: { symbol:"Ni", name:"니켈", number:28, group:"전이금속", cost:3, atk:1, hp:3,
         passive:{ kind:"coinflip", value:3, short:"동전 던지기", label:"공격할 때 동전을 던져요. 앞면이면 공격력이 3 올라요." }
         },
+  Bi: { symbol:"Bi", name:"비스무트", number:83, group:"질소족", cost:4, atk:3, hp:4,
+        passive:{ kind:"insulate", value:0, short:"단열", label:"불과 폭발, 운석으로 받는 피해를 무시해요." }
+        },
+  Nh: { symbol:"Nh", name:"니호늄", number:113, group:"붕소족", cost:3, atk:4, hp:4,
+        passive:{ kind:"decay", value:1, short:"알파 붕괴", label:"턴이 끝날 때마다 스스로 공격력과 체력이 1씩 줄어요. 4번째에는 사라져요." }
+        },
 };
 // 붕소: ownerField(죽은 카드 주인 필드)에 붕소가 살아 있으면 관통 피해 2 감소 (0 밑으로 안 내려감)
 function boronReduce(overflow, ownerField){
@@ -584,7 +611,8 @@ function applyCleanse(tgt){
   tgt.immuneTurns = 2;
 }
 // 뽑기·교환에서 안 나오는 특별 원소 (우라늄=보스 보상, 아인슈타이늄=코드 입력)
-const SPECIAL_KEYS = ["U","Es","Ti"];
+const SPECIAL_KEYS = ["U","Es","Ti","Nh"];   // 니호늄=융합 전용(뽑기·교환 제외)
+const FUSABLE = ["Zn","Bi"];                 // 융합 재료: 중복 보유(개수 누적) 가능
 const STARTER = ["H","O","N","C","Fe","Au","Na","Cl","He","Li","Mg","Ca","K","P","Al","Hg","U","Ag","Pb","Es"];
 
 // ===== 도감용 전체 118원소 데이터: [번호,기호,이름,row,col,설명] =====
@@ -671,7 +699,7 @@ const DEX = [
   [80,"Hg","수은",6,12,"흐르는 액체 금속이라, 방어를 뚫고 본체를 직접 노려요"],
   [81,"Tl","탈륨",6,13,""],
   [82,"Pb","납",6,14,"몸에 조금씩 쌓이는 독성 금속이라, 한 상대를 갈수록 더 아프게 해요"],
-  [83,"Bi","비스무트",6,15,""],
+  [83,"Bi","비스무트",6,15,"열을 잘 전하지 않는 금속이라, 불이나 폭발의 열도 퍼지지 않아요"],
   [84,"Po","폴로늄",6,16,""],
   [85,"At","아스타틴",6,17,""],
   [86,"Rn","라돈",6,18,""],
@@ -701,7 +729,7 @@ const DEX = [
   [110,"Ds","다름슈타튬",7,10,""],
   [111,"Rg","뢴트게늄",7,11,""],
   [112,"Cn","코페르니슘",7,12,""],
-  [113,"Nh","니호늄",7,13,""],
+  [113,"Nh","니호늄",7,13,"일본 연구팀이 가속기로 처음 만든 원소예요. 알파 붕괴를 네 번 거치며 작아지다 사라지는 모습을 참고해 만든 능력이에요"],
   [114,"Fl","플레로븀",7,14,""],
   [115,"Mc","모스코븀",7,15,""],
   [116,"Lv","리버모륨",7,16,""],
@@ -720,12 +748,14 @@ let owned = ["H","O","N","C"];  // 철은 튜토리얼 클리어 보상
 let deckKeys = null;   // 플레이어가 짠 덱 (원소 key 배열). null이면 자동덱
 let mole = 0;          // 뽑기 화폐 (코인)
 let crystal = 0;       // 에너지 결정
+let stock = {};        // 융합 재료 보유 개수 {Zn:n, Bi:n}
 let gachaUnlocked = false;  // 뽑기 잠금해제 (첫 승리 후)
 let clearedStages = {};     // 각 스테이지 클리어 여부 (첫 클리어 vs 반복 구분)
 let gachaCount = 0;         // 뽑기 횟수 (첫 2번 새 원소 확정용)
 let showLog = false;        // 전투 로그 표시 (기본 숨김)
 let tutoStep = 0;           // 튜토리얼 진행 단계 (0=튜토 아님)
 let tutoDone = false;       // 튜토리얼 완료 여부 (저장)
+let fusionTutoDone = false; // 융합 설명 본 적 있는지 (저장)
 let updatesSeenVersion = null;  // '다음 업데이트까지 보지 않기'로 숨긴 버전 (저장됨)
 let updatesPopupShown = false;  // 이번 접속에서 팝업을 띄웠는지 (저장 안 함)
 
@@ -734,8 +764,144 @@ let updatesPopupShown = false;  // 이번 접속에서 팝업을 띄웠는지 (�
 // ============================================================
 const GACHA_COST = 500;
 const CRYSTAL_FOR_ELEMENT = 10;
-const STAGE_MOLE = { 1:300, 2:300, 3:400, 4:500, 5:600, 6:700, 7:800, 8:900, 9:1000, 10:1500, 11:1100, 12:1200, 13:1300, 14:1400, 15:1500, 16:1500, 17:1600, 18:1600, 19:1700, 20:2000, 21:1600, 22:1600, 23:1600, 24:1600, 25:1600, 26:1600, 27:1600, 28:1700, 29:1700, 30:2100 };  // 첫 클리어 코인 (우상향)
-const STAGE_MOLE_REPEAT = { 1:100, 2:100, 3:150, 4:150, 5:200, 6:250, 7:250, 8:300, 9:350, 10:500, 11:350, 12:400, 13:450, 14:450, 15:500, 16:500, 17:550, 18:550, 19:550, 20:650, 21:550, 22:550, 23:550, 24:550, 25:550, 26:550, 27:550, 28:550, 29:550, 30:700 }; // 반복 (첫의 1/3, 50단위)
+// ===== 융합(Fusion) =====  ※ 이름은 반드시 '융합' (나중에 추가할 화합물='화합'과 구분 — '합성/화합'은 쓰지 않음)
+const FUSION_COST = 100;      // 1회 시도 코인
+const FUSION_CHANCE = 0.01;   // 성공 확률 1%
+// 레시피 표: 재료 2종 + 결과 (나중에 늘리기 쉽게 데이터로 관리)
+const FUSION_RECIPES = [
+  { a:"Zn", b:"Bi", result:"Nh" },   // 아연 + 비스무트 → 니호늄
+];
+function findRecipe(k1, k2){
+  return FUSION_RECIPES.find(r => (r.a===k1 && r.b===k2) || (r.a===k2 && r.b===k1)) || null;
+}
+// 융합 재료 1개 소모 (마지막 1개까지 쓰면 보유에서 빠지고 덱에서도 제거)
+function consumeMaterial(k){
+  stock[k] = Math.max(0, (stock[k]||0) - 1);
+  if(stock[k] <= 0){
+    owned = owned.filter(x=>x!==k);
+    if(Array.isArray(deckKeys)) deckKeys = deckKeys.filter(x=>x!==k);
+  }
+}
+// 융합 시도: 차감·판정·저장을 한 번에 즉시 처리(새로고침으로 실패 취소 방지). 연출은 결과를 받아 호출한 쪽에서.
+function attemptFusion(aKey, bKey){
+  const recipe = findRecipe(aKey, bKey);
+  if(!recipe) return { ok:false, reason:"레시피가 없어요" };
+  if(aKey===bKey) return { ok:false, reason:"서로 다른 두 원소가 필요해요" };
+  if((stock[aKey]||0) < 1 || (stock[bKey]||0) < 1) return { ok:false, reason:"재료가 부족해요" };
+  if(mole < FUSION_COST) return { ok:false, reason:"코인이 부족해요" };
+  mole -= FUSION_COST;
+  consumeMaterial(aKey);
+  consumeMaterial(bKey);
+  const success = Math.random() < FUSION_CHANCE;
+  if(success && !owned.includes(recipe.result)) owned.push(recipe.result);   // 니호늄 획득(FUSABLE 아님 → 중복 안 쌓임)
+  saveGame();
+  return { ok:true, success, result:recipe.result };
+}
+
+// ===== 융합 UI =====
+const FUSION_ICON = '<svg width="22" height="22" viewBox="0 0 64 64" style="vertical-align:-4px"><ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(-30 32 32)" fill="none" stroke="#aeb7c6" stroke-width="3"/><ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(30 32 32)" fill="none" stroke="#aeb7c6" stroke-width="3"/><circle cx="24" cy="32" r="13.5" fill="#f59f00"/><circle cx="40" cy="32" r="13.5" fill="#339af0"/><path d="M32 21.5 A13.5 13.5 0 0 1 32 42.5 A13.5 13.5 0 0 1 32 21.5 Z" fill="#fff8db"/><path d="M32 25 L34.2 30 L39 32 L34.2 34 L32 39 L29.8 34 L25 32 L29.8 30 Z" fill="#fa5252"/></svg>';
+
+let fusionSlideIdx = 0;
+const FUSION_SLIDES = [
+  { emoji:"🧪", body:"원소 두 개를 합치면 새로운 인공원소가 나올 수도 있어요. 코인 100개가 들어요." },
+  { emoji:"🎲", body:"성공 확률은 1%예요. 운이 아주 좋아야 성공해요." },
+  { emoji:"💸", body:"실패하면 재료로 쓴 원소와 코인 100개가 사라져요." },
+  { emoji:"🎁", body:"재료 원소도 뽑기나 에너지 결정 " + CRYSTAL_FOR_ELEMENT + "개로 얻을 수 있어요." },
+];
+function showFusionTutorial(idx){
+  fusionSlideIdx = idx;
+  const s = FUSION_SLIDES[idx];
+  const last = idx === FUSION_SLIDES.length-1;
+  const dots = FUSION_SLIDES.map((_,i)=>`<div class="dot ${i===idx?'active':''}"></div>`).join("");
+  document.getElementById("app").innerHTML = `
+    <div id="tutorial">
+      <h1>${FUSION_ICON} 융합</h1>
+      <div class="slide-card">
+        <div class="slide-emoji">${s.emoji}</div>
+        <div class="slide-body" style="margin-top:10px;">${s.body}</div>
+      </div>
+      <div class="dots">${dots}</div>
+      <div class="tut-nav">
+        ${idx>0 ? `<button class="btn-ghost" onclick="showFusionTutorial(${idx-1})">← 이전</button>` : ``}
+        ${!last ? `<button class="btn-primary" onclick="showFusionTutorial(${idx+1})">다음 →</button>`
+                : `<button class="btn-primary" onclick="finishFusionTutorial()">시작하기</button>`}
+      </div>
+    </div>`;
+}
+function finishFusionTutorial(){ fusionTutoDone = true; saveGame(); renderFusion(); }
+
+function showFusion(){
+  if(!fusionTutoDone){ showFusionTutorial(0); return; }   // 처음 들어오면 설명 자동
+  renderFusion();
+}
+function renderFusion(){
+  const recipe = FUSION_RECIPES[0];   // 1.6.0: 레시피 1개
+  const na = stock[recipe.a]||0, nb = stock[recipe.b]||0;
+  const canFuse = na>=1 && nb>=1 && mole>=FUSION_COST;
+  let reason = "";
+  if(na<1 || nb<1) reason = "재료가 부족해요 (아연·비스무트가 각각 1개 이상 필요해요)";
+  else if(mole<FUSION_COST) reason = "코인이 부족해요";
+  document.getElementById("app").innerHTML = `
+    <div style="text-align:center; padding-top:16px;">
+      <div style="display:flex; align-items:center; justify-content:center; position:relative; max-width:440px; margin:0 auto;">
+        <h1 style="font-size:28px; margin:0;">${FUSION_ICON} 융합</h1>
+        <button class="fusion-help" onclick="showFusionTutorial(0)">❓</button>
+      </div>
+      <div class="gacha-currency" style="margin-top:12px;">
+        <span>🪙 코인 <b>${mole}</b></span>
+      </div>
+      <div class="fusion-recipe">
+        <div class="fus-slot">${chipHTML(recipe.a)}<div class="fus-cnt">보유 ${na}개</div></div>
+        <div class="fus-plus">+</div>
+        <div class="fus-slot">${chipHTML(recipe.b)}<div class="fus-cnt">보유 ${nb}개</div></div>
+        <div class="fus-arrow">→</div>
+        <div class="fus-slot">${chipHTML(recipe.result)}<div class="fus-cnt">인공원소</div></div>
+      </div>
+      <div style="font-size:13px; color:var(--ink-soft); margin-top:4px;">비용 🪙${FUSION_COST} · 성공 확률 ${Math.round(FUSION_CHANCE*100)}%</div>
+      <button class="${canFuse?'btn-primary':'btn-disabled'}" ${canFuse?`onclick="doFusion('${recipe.a}','${recipe.b}')"`:'disabled'} style="margin-top:16px; font-size:17px;">융합 시도 (🪙${FUSION_COST})</button>
+      ${!canFuse?`<div style="font-size:12px; color:#fb923c; margin-top:8px;">${reason}</div>`:""}
+      <button class="btn-ghost" style="margin-top:18px;" onclick="showGacha()">← 뒤로</button>
+    </div>`;
+}
+function doFusion(aKey, bKey){
+  const res = attemptFusion(aKey, bKey);   // 차감·판정·저장 즉시
+  if(!res.ok){ toast(res.reason); renderFusion(); return; }
+  playFusionAnim(res);
+}
+function playFusionAnim(res){
+  const ov = document.createElement("div"); ov.id="fusion-fx";
+  ov.innerHTML = `<div class="fus-orbs"><div class="fus-glow"></div><div class="fus-orb a"></div><div class="fus-orb b"></div></div><div class="fus-skip">누르면 건너뛰기</div>`;
+  document.body.appendChild(ov);
+  try{ SFX.click(); }catch(e){}
+  let phase = 0, t1=null, t2=null;   // 0=연출중, 1=결과, 2=닫힘
+  function showResult(){
+    if(phase>=1) return; phase = 1;
+    clearTimeout(t1);
+    try{ res.success ? SFX.win() : SFX.lose(); }catch(e){}
+    if(res.success){
+      const er = ELEMENTS[res.result];
+      ov.innerHTML = `<div class="fus-msg ok">✨ 융합 성공!</div>
+        <div style="margin-top:4px;">${chipHTML(res.result)}</div>
+        <div style="font-size:13px; color:var(--ink-soft); margin-top:6px;">${elName(er.name)}을(를) 얻었어요!</div>
+        <div class="fus-skip">누르면 닫기</div>`;
+    } else {
+      ov.innerHTML = `<div class="fus-msg no">융합 실패…</div>
+        <div style="font-size:13px; color:var(--ink-soft); margin-top:8px;">재료와 코인 ${FUSION_COST}이 사라졌어요</div>
+        <div class="fus-skip">누르면 닫기</div>`;
+    }
+    clearTimeout(t2); t2 = setTimeout(close, 1600);
+  }
+  function close(){
+    if(phase>=2) return; phase = 2;
+    clearTimeout(t1); clearTimeout(t2); ov.onclick = null;
+    if(ov.parentNode) ov.remove();
+    renderFusion();
+  }
+  ov.onclick = ()=>{ if(phase===0) showResult(); else close(); };   // 연출 중 누르면 결과로, 결과에서 누르면 닫기
+  t1 = setTimeout(showResult, 1050);
+}
+const STAGE_MOLE = { 1:300, 2:300, 3:400, 4:500, 5:600, 6:700, 7:800, 8:900, 9:1000, 10:1500, 11:1100, 12:1200, 13:1300, 14:1400, 15:1500, 16:1500, 17:1600, 18:1600, 19:1700, 20:2000, 21:1600, 22:1600, 23:1600, 24:1600, 25:1600, 26:1600, 27:1600, 28:1700, 29:1700, 30:2100, 31:1700 };  // 첫 클리어 코인 (우상향)
+const STAGE_MOLE_REPEAT = { 1:100, 2:100, 3:150, 4:150, 5:200, 6:250, 7:250, 8:300, 9:350, 10:500, 11:350, 12:400, 13:450, 14:450, 15:500, 16:500, 17:550, 18:550, 19:550, 20:650, 21:550, 22:550, 23:550, 24:550, 25:550, 26:550, 27:550, 28:550, 29:550, 30:700, 31:550 }; // 반복 (첫의 1/3, 50단위)
 let reward = null, G = null, logs = [], busy = false;
 let sel = { hand:null, attacker:null, mode:null }; // mode: 'attack' | 'active'
 let stage = 1;        // '가': 지금 하는 판 (전투 시작이 따라감, 맵에서 고르면 바뀜)
@@ -776,8 +942,9 @@ const STAGES = {
   28: { hp:35, deck:["Ni","Cs","O","P","Fe","H"],          miss:0.06, reward:null,  label:"스테이지 28" },
   29: { hp:35, deck:["S","Cu","Mg","Cl","Ag","Fe"],        miss:0.06, reward:null,  label:"스테이지 29" },
   30: { hp:35, deck:["I","Ga","Zr","Be","Ni","Si"],        miss:0.05, reward:null,  label:"스테이지 30 · 보스", boss:true },
+  31: { hp:35, deck:["He","N","F","S","Si","Bi"],          miss:0.06, reward:null,  label:"스테이지 31" },
 };
-const MAX_STAGE = 30;
+const MAX_STAGE = 31;
 // 보스 2페이즈 설정
 const BOSS_PHASE2 = { hp:30, deck:["U","Hg","P","Mg","Cl","Au"], miss:0.13 };
 const BOSS_PHASE2_MAP = { 10: BOSS_PHASE2, 20: { hp:35, deck:["Ti","K","P","Ar","N","O"], miss:0.02 }, 30: { hp:35, deck:["Na","H","O","F","Es","Sr"], miss:0.03 } };
@@ -869,7 +1036,7 @@ let saveAvailable = false;
 function saveGame(){
   if(!saveAvailable) return;
   try{
-    const data = { owned, deckKeys, stage, maxStage, soundOn, useOldNames, mole, crystal, gachaUnlocked, clearedStages, gachaCount, showLog, tutoDone, updatesSeenVersion, v:1 };
+    const data = { owned, stock, deckKeys, stage, maxStage, soundOn, useOldNames, mole, crystal, gachaUnlocked, clearedStages, gachaCount, showLog, tutoDone, fusionTutoDone, updatesSeenVersion, v:1 };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   }catch(e){}
 }
@@ -887,11 +1054,13 @@ function loadGame(){
     if(data.soundOn !== undefined) soundOn = data.soundOn;
     if(data.mole !== undefined) mole = data.mole;
     if(data.crystal !== undefined) crystal = data.crystal;
+    if(data.stock && typeof data.stock==="object") stock = data.stock;
     if(data.gachaUnlocked !== undefined) gachaUnlocked = data.gachaUnlocked;
     if(data.clearedStages !== undefined) clearedStages = data.clearedStages;
     if(data.gachaCount !== undefined) gachaCount = data.gachaCount;
     if(data.showLog !== undefined) showLog = data.showLog;
     if(data.tutoDone !== undefined) tutoDone = data.tutoDone;
+    if(data.fusionTutoDone !== undefined) fusionTutoDone = data.fusionTutoDone;
     if(data.useOldNames !== undefined) useOldNames = data.useOldNames;
     if(data.updatesSeenVersion !== undefined) updatesSeenVersion = data.updatesSeenVersion;
     return true;
@@ -905,8 +1074,8 @@ function clearSave(){
 const COIN_CAP = 100000, COIN_WARN = 95000;
 function coinCapReset(){
   stage=1; maxStage=1; owned=["H","O","N","C"]; deckKeys=null;
-  mole=0; crystal=0; gachaUnlocked=false; clearedStages={}; gachaCount=0;
-  tutoDone=false; tutoStep=0;
+  mole=0; crystal=0; stock={}; gachaUnlocked=false; clearedStages={}; gachaCount=0;
+  tutoDone=false; fusionTutoDone=false; tutoStep=0;
   try{ clearSave(); }catch(e){}
 }
 
@@ -957,6 +1126,14 @@ function platingReduce(card, dmg){
   }
   return dmg;
 }
+// 단열(비스무트): 불·폭발·운석·불꽃놀이 피해를 완전 무효. (네오디뮴 레이저·일반 공격·독·부식·방사능은 해당 없음)
+function fireHit(t, dmg, ownerP){
+  if(t && t.passive?.kind==="insulate"){ log(`🧊 ${elName(t.name)} 단열! 피해를 무시했어요`); return 0; }
+  const _pd = platingReduce(t, dmg);
+  t.curHp -= _pd;
+  solarGain(t, ownerP, _pd);
+  return _pd;
+}
 function tickClock(P){
   // 원자시계(세슘): 주인의 턴이 끝날 때마다 공격력 +1, 카드당 최대 3번. 필드 떠나면 clockTicks도 같이 사라짐
   if(!G || !P) return;
@@ -967,6 +1144,27 @@ function tickClock(P){
       fx("⏱️ 세슘 +1", "#fbbf24");
     }
   });
+}
+// 알파 붕괴(니호늄): 주인의 턴이 끝날 때마다 공격력·체력 1씩 감소. 소환한 턴은 건너뜀. 4번째 감소에서 소멸(4/4→3/3→2/2→1/1→소멸)
+function tickDecay(P){
+  if(!G || !P) return;
+  P.field.slice().forEach(c=>{
+    if(c.passive?.kind!=="decay" || c._dead) return;
+    if(c.decaySkip){ c.decaySkip=false; return; }   // 소환한 턴은 감소 안 함
+    c.atk = Math.max(0, c.atk - 1);
+    c.maxHp = Math.max(0, (c.maxHp||c.hp) - 1);
+    c.curHp = c.curHp - 1;
+    c.decayCount = (c.decayCount||0) + 1;
+    if(c.decayCount >= 4 || c.curHp <= 0){
+      log(`☢️ ${elName(c.name)}이(가) 알파 붕괴로 사라졌어요`);
+      fx("☢️ 붕괴 소멸", "#a3e635");
+      onCardDeath(c, P, null);
+    } else {
+      log(`☢️ ${elName(c.name)} 알파 붕괴! (⚔${c.atk} ❤${c.curHp})`);
+      fx("☢️ 붕괴 -1", "#a3e635");
+    }
+  });
+  P.field = P.field.filter(c=>c.curHp>0 && !c._dead);
 }
 function tickRegen(){
   if(!G) return;
@@ -1005,12 +1203,13 @@ function pickMsg(field, actor, tgt){
 // 튜토리얼
 // ============================================================
 const SLIDES = [
-  { emoji:"🎯", title:"게임 목표", body:"상대의 본체 체력을 <b>0</b>으로 만들면 승리!<br>내 본체 체력이 0이 되면 패배해요.", visual:"❤️ 25 → 0 이면 승리!" },
-  { emoji:"⚡", title:"에너지", body:"카드를 소환하려면 <b>에너지</b>가 필요해요.<br>매 턴 1씩 늘어나고, 최대 6까지 모여요.", visual:"1턴 ⚡1 · 2턴 ⚡2 · 3턴 ⚡3 …" },
-  { emoji:"🔷", title:"소환", body:"손패에서 카드를 눌러 내 앞에 원소를 불러와요.<br><b>소환한 턴에는 공격할 수 없어요.</b> 다음 턴부터 싸워요!", visual:"손패 🎴 → 내 필드 🛡️" },
-  { emoji:"⚔️", title:"공격", body:"내 카드로 상대 카드를 공격해요.<br>상대 앞에 카드가 없으면 <b>본체를 직접</b> 때릴 수 있어요!", visual:"내 ⚔️ → 상대 카드 → 상대 본체" },
-  { emoji:"💥", title:"관통 공격", body:"카드 체력보다 센 공격은 <b>넘친 만큼 본체까지</b> 뚫고 들어가요!", visual:"❤️2 카드 + ⚔️4 공격<br>= 카드 파괴 💀 + 본체에 2 💥" },
-  { emoji:"✨", title:"특별한 능력", body:"원소마다 특별한 성질이 있어요.<br>산소는 아군 공격을 올리고, 질소는 아군을 지키고, 철은 대신 맞아줘요!", visual:"O 🔥 · N 🛡️ · Fe 🧲 · Au 💎" },
+  { emoji:"🎯", title:"게임 목표", body:"상대방의 <b>본체</b> 체력을 0으로 만들면 이겨요" },
+  { emoji:"⚡", title:"에너지", body:"카드를 소환하려면 <b>에너지</b>가 필요해요.<br>필요한 에너지는 카드마다 달라요.<br>에너지 최대치는 1에서 시작해서, 매 턴 1씩 늘어나 6까지 올라가요." },
+  { emoji:"🔷", title:"소환", body:"손패에서 카드를 골라 <b>'소환하기'</b>를 누르면 에너지를 써서 필드에 소환돼요.<br>공격은 소환한 다음 턴부터 할 수 있어요." },
+  { emoji:"⚔️", title:"공격", body:"카드는 매 턴 한 번씩 상대 카드를 공격할 수 있어요.<br>스킬이 있는 카드는 스킬도 쓸 수 있어요.<br>상대 앞에 카드가 없으면 본체를 직접 공격할 수 있어요." },
+  { emoji:"🔍", title:"카드 설명 보기", body:()=> (isPhone() ? "카드를 꾹 누르면 그 카드의 설명을 볼 수 있어요." : "카드에 마우스를 갖다 대면 그 카드의 설명을 볼 수 있어요.") + "<br>스킬이 없는 카드는 설명이 나오지 않아요." },
+  { emoji:"💥", title:"관통 공격", body:"카드 체력보다 센 공격은 <b>넘친 만큼 본체까지</b> 뚫고 들어가요!" },
+  { emoji:"🎮", title:"다양한 콘텐츠", body:"하다 보면 다양한 콘텐츠가 열려요.<br>1스테이지를 깨면 뽑기가, 7스테이지를 깨면 친구 대결이 열려요.<br>이 외에도 더 많은 콘텐츠가 있어요!" },
 ];
 let slideIdx = 0;
 
@@ -1024,8 +1223,7 @@ function renderTutorial(){
       <div class="slide-card">
         <div class="slide-emoji">${s.emoji}</div>
         <div class="slide-title">${s.title}</div>
-        <div class="slide-body">${s.body}</div>
-        <div class="slide-visual">${s.visual}</div>
+        <div class="slide-body">${typeof s.body==="function" ? s.body() : s.body}</div>
       </div>
       <div class="dots">${dots}</div>
       <div class="tut-nav">
@@ -1076,6 +1274,9 @@ function showTitle(){ hideTip();
           ${gachaUnlocked
             ? `<button class="btn-ghost" onclick="showGacha()">🎰 뽑기</button>`
             : `<button class="btn-locked" onclick="toast('첫 전투에서 이기면 열려요!')">🔒 뽑기</button>`}
+          ${gachaUnlocked
+            ? `<button class="btn-ghost" onclick="showFusion()">${FUSION_ICON} 융합</button>`
+            : `<button class="btn-locked" onclick="toast('첫 전투에서 이기면 열려요!')">🔒 융합</button>`}
           <button class="btn-ghost" onclick="showDex()">📖 도감 · 덱 짜기</button>
           ${clearedStages[7]
             ? `<button class="btn-ghost" onclick="showPvpMenu()">🤝 대결</button>`
@@ -1129,6 +1330,11 @@ function showGacha(){
         <button class="${canExchange?'btn-active':'btn-disabled'}" ${canExchange?'onclick="showExchange()"':'disabled'}>교환하기 (💎${CRYSTAL_FOR_ELEMENT})</button>
         ${!canExchange?`<div style="font-size:12px;color:var(--ink-soft);margin-top:8px;">결정이 더 필요해요 (${crystal}/${CRYSTAL_FOR_ELEMENT})</div>`:""}
       </div>
+      <div class="gacha-box" style="margin-top:14px;">
+        <div style="font-size:14px; margin-bottom:10px;">${FUSION_ICON} 융합</div>
+        <div style="font-size:12px; color:var(--ink-soft); margin-bottom:12px;">특정 원소 두 개를 합쳐 인공원소를 만들어요</div>
+        <button class="btn-active" onclick="showFusion()">융합하러 가기</button>
+      </div>
       <button class="btn-ghost" style="margin-top:18px;" onclick="showTitle()">← 로비로</button>
     </div>`;
 }
@@ -1166,20 +1372,24 @@ function doGacha(){
   }
 
   const isNew = !owned.includes(key);
-  if(isNew){ owned.push(key); }
+  let stacked = false;
+  if(FUSABLE.includes(key)){
+    stock[key] = (stock[key]||0) + 1;    // 아연·비스무트: 결정이 아니라 보유 개수로 쌓임
+    if(isNew) owned.push(key); else stacked = true;
+  } else if(isNew){ owned.push(key); }
   else { crystal += 1; }
   saveGame();
-  playGachaAnim(key, isNew);
+  playGachaAnim(key, isNew, stacked);
 }
 
 // 뽑기 연출 분기: GACHA_STYLE 로 둘 중 하나 선택
-function playGachaAnim(key, isNew){
-  if(GACHA_STYLE === "classic") return playGachaClassic(key, isNew);
-  return playGachaCard(key, isNew);
+function playGachaAnim(key, isNew, stacked){
+  if(GACHA_STYLE === "classic") return playGachaClassic(key, isNew, stacked);
+  return playGachaCard(key, isNew, stacked);
 }
 
 // [기존 연출] 양성자·빛기둥 (GACHA_STYLE="classic" 일 때 사용 — 그대로 보존)
-function playGachaClassic(key, isNew){
+function playGachaClassic(key, isNew, stacked){
   const e = ELEMENTS[key];
   const total = e.number;
   const g = gColor(e);
@@ -1194,7 +1404,7 @@ function playGachaClassic(key, isNew){
       <div class="gacha-skip">화면을 누르면 건너뛰기</div>
     </div>`;
 
-  gachaResult = { key, isNew };
+  gachaResult = { key, isNew, stacked };
   gachaSkipped = false;
   const field = document.getElementById("proton-field");
   const counter = document.getElementById("proton-counter");
@@ -1242,7 +1452,7 @@ function playGachaClassic(key, isNew){
 let gachaResult = null, gachaTimer = null, gachaSkipped = false;
 
 // [새 연출] 카드 완성: 낙하 → (칸 빛남→값) 가격·공격·체력 → 족색 → 번호 → 기호 날아듦 → 이름 + 새원소/중복 연출
-function playGachaCard(key, isNew){
+function playGachaCard(key, isNew, stacked){
   if(gachaTimer) clearTimeout(gachaTimer);
   const e = ELEMENTS[key]; const g = gColor(e);
   const pv = e.passive ? ("✨ "+e.passive.short) : (e.active ? ("💥 "+e.active.short) : "");
@@ -1268,7 +1478,7 @@ function playGachaCard(key, isNew){
       </div>
       <div class="gacha-skip">화면을 누르면 건너뛰기</div>
     </div>`;
-  gachaResult = { key, isNew };
+  gachaResult = { key, isNew, stacked };
   gachaSkipped = false;
   const anim = document.getElementById("gacha-anim");
   const card = document.getElementById("gc-card");
@@ -1376,10 +1586,12 @@ function showGachaNumber(){
   setTimeout(()=>{ if(!gachaSkipped) showGachaResult(); }, 1100);
 }
 function showGachaResult(){
-  const {key, isNew} = gachaResult;
+  const {key, isNew, stacked} = gachaResult;
   const e = ELEMENTS[key]; const g = gColor(e);
   const msg = isNew
     ? `<div style="color:var(--hp);font-size:16px;font-weight:800;margin-top:10px;">✨ 새 원소 획득!</div>`
+    : stacked
+    ? `<div style="color:#fbbf24;font-size:15px;font-weight:700;margin-top:10px;">🧩 융합 재료! ${elName(e.name)}을(를) 하나 더 얻었어요 (보유 ${stock[key]||0}개)</div>`
     : `<div style="color:#5eead4;font-size:15px;font-weight:700;margin-top:10px;">이미 가진 원소! 💎 에너지 결정 +1 (${crystal}/${CRYSTAL_FOR_ELEMENT})</div>`;
   document.getElementById("app").innerHTML = `
     <div id="result">
@@ -1397,7 +1609,7 @@ function showGachaResult(){
 // 에너지 결정 교환 화면 (안 가진 원소 중 선택)
 function showExchange(){
   if(crystal < CRYSTAL_FOR_ELEMENT){ toast("에너지 결정이 부족해요"); return; }
-  const notOwned = Object.keys(ELEMENTS).filter(k=>!owned.includes(k) && !SPECIAL_KEYS.includes(k));
+  const notOwned = Object.keys(ELEMENTS).filter(k=>!SPECIAL_KEYS.includes(k) && (!owned.includes(k) || FUSABLE.includes(k)));  // 융합 재료는 이미 있어도 교환으로 더 받을 수 있음
   if(notOwned.length===0){ toast("이미 모든 원소를 가지고 있어요!"); return; }
   const cards = notOwned.map(k=>{
     const e=ELEMENTS[k];
@@ -1416,9 +1628,10 @@ function showExchange(){
 }
 function doExchange(key){
   if(crystal < CRYSTAL_FOR_ELEMENT){ toast("에너지 결정이 부족해요"); return; }
-  if(owned.includes(key)) return;
+  if(owned.includes(key) && !FUSABLE.includes(key)) return;
   crystal -= CRYSTAL_FOR_ELEMENT;
-  owned.push(key);
+  if(FUSABLE.includes(key)){ stock[key]=(stock[key]||0)+1; if(!owned.includes(key)) owned.push(key); }
+  else owned.push(key);
   saveGame();
   SFX.win();
   toast(`${elName(ELEMENTS[key].name)} 획득!`);
@@ -1430,7 +1643,7 @@ function doExchange(key){
 // 새 공지 추가: 아래 배열 '맨 앞'에 { version, date, items:[{title, body}, ...] } 한 칸을 넣으면 됩니다.
 //   - 번호(1. 2. ...)는 자동으로 붙어요.  - body 안에서 \n 으로 줄바꿈해요(2~3줄 권장).
 // ============================================================
-const APP_VERSION = "1.5.0";                              // 게임 버전
+const APP_VERSION = "2.0.0";                              // 게임 버전
 // 버전 비교: a >= b ? 숫자 부분을 나눠서 비교 (1.1.0, 1.10.0 도 올바르게)
 function verGE(a, b){
   const pa=String(a).split('.').map(n=>parseInt(n,10)||0), pb=String(b).split('.').map(n=>parseInt(n,10)||0);
@@ -1439,6 +1652,13 @@ function verGE(a, b){
 }
 const UPDATES_ENABLED = verGE(APP_VERSION, "1.0.0");      // '업데이트 소식'은 1.0.0부터 표시
 const UPDATES = [
+  { version:"2.0.0", date:"2026-12-10", items:[
+    { title:"신규 원소 1종 추가", body:"비스무트: 단열\n자세한 설명은 인게임에서 확인하실 수 있습니다." },
+    { title:"신규 스테이지 1개", body:"31 스테이지 추가 (30스테이지 클리어 후 도전 가능)" },
+    { title:"융합 시스템 추가", body:"특정 원소 두 개를 합쳐 인공원소를 만드는 융합 시스템을 만들었습니다\n니호늄: 알파 붕괴\n자세한 설명은 인게임에서 확인하실 수 있습니다." },
+    { title:"튜토리얼 개편", body:"처음 시작하는 분들이 더 쉽게 이해할 수 있도록 설명을 새로 정리하고, 뽑기 안내에 에너지 결정 개수가 잘못 적혀 있던 부분을 고쳤습니다" },
+    { title:"밸런스 패치", body:"산소: 공격력 증가 (1 → 2)\n1.2.0에서 너프한 것을 다시 롤백했습니다" },
+  ]},
   { version:"1.5.0", date:"2026-12-05", items:[
     { title:"신규 원소 3종 추가", body:"베릴륨: 관측\n황: 악취\n니켈: 동전 던지기\n자세한 설명은 인게임에서 확인하실 수 있습니다." },
     { title:"신규 스테이지 4개(보스 스테이지 포함)", body:"27~30 스테이지 추가 (26스테이지 클리어 후 도전 가능)" },
@@ -1586,29 +1806,25 @@ function recovFindElement(input){
   return null;
 }
 function recovSubmit(){
-  const raw = (document.getElementById("recov-cmd") ? document.getElementById("recov-cmd").value : "").trim();
-  const parts = raw.split(/\s+/).filter(Boolean);
-  if(parts.length < 2){ toast("형식이 맞지 않아요"); return; }
-  const val = parts[parts.length-1];
-  const cat = parts.slice(0, parts.length-1).join(" ");
-  let kind = null;
-  if(cat==="코인") kind="coin";
-  else if(cat==="에너지 결정") kind="crystal";
-  else if(cat==="원소") kind="element";
-  else if(cat==="스테이지") kind="stage";
-  if(!kind){ toast("형식이 맞지 않아요"); return; }
-  const isAll = /^all$/i.test(val);
-  if(kind==="stage"){
-    if(!isAll){ toast("형식이 맞지 않아요"); return; }  // 스테이지는 all만
-    recovPending = { kind:"stageAll" };
-  } else if(kind==="coin" || kind==="crystal"){
-    if(isAll){ recovPending = { kind: kind+"All" }; }
-    else {
-      if(!/^\d+$/.test(val) || parseInt(val,10) < 1){ toast("형식이 맞지 않아요"); return; }
-      recovPending = { kind, n: parseInt(val,10) };
-    }
-  } else { // element
-    recovPending = isAll ? { kind:"elementAll" } : { kind, name: val };
+  const raw = (document.getElementById("recov-cmd") ? document.getElementById("recov-cmd").value : "");
+  const s = raw.replace(/\s+/g, "");   // 띄어쓰기 전부 제거 후 해석
+  if(!s){ toast("형식이 맞지 않아요"); return; }
+  let m;
+  if(m = s.match(/^코인(\d+)$/)){
+    recovPending = { kind:"coin", n: parseInt(m[1],10) };
+  } else if(m = s.match(/^에너지결정(\d+)$/)){
+    const n = parseInt(m[1],10);
+    if(!Number.isSafeInteger(n)){ toast("형식이 맞지 않아요"); return; }
+    recovPending = { kind:"crystal", n };
+  } else if(m = s.match(/^스테(?:이지)?(\d+)$/)){
+    const n = parseInt(m[1],10);
+    if(n < 1){ toast("형식이 맞지 않아요"); return; }
+    recovPending = { kind:"stage", n };
+  } else if(m = s.match(/^원소(.+)$/)){
+    const arg = m[1];
+    recovPending = /^all$/i.test(arg) ? { kind:"elementAll" } : { kind:"element", name: arg };
+  } else {
+    toast("형식이 맞지 않아요"); return;
   }
   showSettings();
   setTimeout(()=>{ const p=document.getElementById("recov-pw"); if(p) p.focus(); }, 30);
@@ -1621,28 +1837,31 @@ function recovPwConfirm(){
   if(pw !== "elementcardgame" && pw !== "디드둣ㅊㅁㄱㅇㅎ믇".normalize("NFC")){ toast("비밀번호가 틀렸어요"); showSettings(); return; }
   if(!pend){ showSettings(); return; }
   if(pend.kind==="coin"){
-    if(mole + pend.n >= COIN_WARN){ toast("코인이 너무 많아져요"); showSettings(); return; }
-    mole += pend.n; saveGame(); toast(`코인 ${pend.n}개를 받았어요`);
+    if(mole >= 99999){ toast("코인이 이미 최대예요"); showSettings(); return; }
+    const got = Math.min(99999, mole + pend.n) - mole;
+    mole += got; saveGame(); toast(`코인 ${got}개를 받았어요`);
   } else if(pend.kind==="crystal"){
-    if(crystal + pend.n > 999){ toast("에너지 결정이 너무 많아져요"); showSettings(); return; }
     crystal += pend.n; saveGame(); toast(`에너지 결정 ${pend.n}개를 받았어요`);
+  } else if(pend.kind==="stage"){
+    const n = Math.min(pend.n, MAX_STAGE);
+    if(n <= maxStage){ toast("이미 그 스테이지까지 열려 있어요"); showSettings(); return; }
+    maxStage = n;
+    for(let i=1; i<=n-1; i++) clearedStages[i] = true;
+    if(n >= 2) gachaUnlocked = true;   // 뽑기·대결·스테이지 탭도 함께 열림
+    saveGame(); toast(`스테이지를 ${n}까지 열었어요`);
   } else if(pend.kind==="element"){
     const key = recovFindElement(pend.name);
     if(!key){ toast("없는 원소예요"); showSettings(); return; }
     if(owned.includes(key)){ toast("이미 가지고 있어요"); showSettings(); return; }
-    owned.push(key); saveGame();
+    owned.push(key);
+    if(FUSABLE.includes(key)) stock[key] = Math.max(stock[key]||0, 1);
+    saveGame();
     const nm = elName(ELEMENTS[key].name);
     toast(`${nm}${recovJosa(nm)} 받았어요!`);
-  } else if(pend.kind==="coinAll"){
-    mole = 94999; saveGame(); toast("코인을 가득 채웠어요");
-  } else if(pend.kind==="crystalAll"){
-    crystal = 999; saveGame(); toast("에너지 결정을 가득 채웠어요");
   } else if(pend.kind==="elementAll"){
     let added=0;
-    for(const k in ELEMENTS){ if(!owned.includes(k)){ owned.push(k); added++; } }
+    for(const k in ELEMENTS){ if(!owned.includes(k)){ owned.push(k); added++; } if(FUSABLE.includes(k) && (stock[k]||0)<1){ stock[k]=1; } }
     saveGame(); toast(added>0 ? "모든 원소를 받았어요!" : "이미 모든 원소를 가지고 있어요");
-  } else if(pend.kind==="stageAll"){
-    maxStage = MAX_STAGE; saveGame(); toast("모든 스테이지를 열었어요");
   }
   showSettings();
 }
@@ -2678,6 +2897,8 @@ function doSummon(){
 
 // 등장 시 효과 (칼슘: 체력 최고 아군 강화)
 function onSummon(card, owner){
+  // 니호늄 알파 붕괴: 소환한 턴이 끝날 때는 줄지 않도록 한 번 건너뜀
+  if(card.passive?.kind==="decay"){ card.decaySkip = true; card.decayCount = card.decayCount||0; }
   // 지르코늄 위장: 소환되는 순간 항상 탄소의 모습으로 변신
   if(card.passive?.kind==="disguise" && !card.disguiseKey && !card.disguiseReveal){
     card.disguiseKey = "C";
@@ -2703,9 +2924,7 @@ function onSummon(card, owner){
       fx(`☄️ ${elName(card.name)} 운석!`, "#f97316"); SFX.explode();
       log(`☄️ ${elName(card.name)} 운석 낙하! ${foeName} 전체에 ${card.passive.value} 피해`);
       foe.field.forEach(t=>{
-        const _pd = platingReduce(t, card.passive.value);
-        t.curHp -= _pd;
-        solarGain(t, foe, _pd);
+        fireHit(t, card.passive.value, foe);
         if(t.curHp<=0){
           if(t.passive?.kind==="lastStand" && !t.lastStandUsed){ t.lastStandUsed=true; t.curHp=1; }
           else { log(`☠️ ${foeName}의 ${elName(t.name)} 파괴됨!`); onCardDeath(t, foe, null); }
@@ -2838,7 +3057,7 @@ function onCardDeath(card, owner, killer){
     if(live.length){
       srBurstFx(); fx(`🎆 불꽃놀이!`, "#ef4444");
       log(`🎆 ${elName(card.name)} 불꽃놀이! 상대 카드 전체에 ${card.passive.value} 피해`);
-      live.forEach(t=>{ const _pd = platingReduce(t, card.passive.value); t.curHp -= _pd; solarGain(t, foe, _pd); });
+      live.forEach(t=>{ fireHit(t, card.passive.value, foe); });
       const dead = foe.field.filter(t=>!t._dead && t.curHp<=0);
       dead.forEach(t=>{
         if(t.passive?.kind==="lastStand" && !t.lastStandUsed){ t.lastStandUsed=true; t.curHp=1; }
@@ -2950,9 +3169,7 @@ function useActive(iid){
     // 상대 전체에 데미지 (관통 없음, 단순 광역)
     const targets = [...G.en.field];
     targets.forEach(t=>{
-      const _pd = platingReduce(t, act.value);
-      t.curHp -= _pd;
-      solarGain(t, G.en, _pd);
+      fireHit(t, act.value, G.en);
       if(t.curHp<=0){ log(`☠️ 상대의 ${elName(t.name)} 파괴됨!`); onCardDeath(t, G.en, null); }
     });
     G.en.field = G.en.field.filter(t=>t.curHp>0);
@@ -3235,8 +3452,7 @@ function blastTarget(iid){
   const dmg = src.active.value;
   fx(`🔥 ${elName(src.name)} 발화!`, "#fb923c"); SFX.explode();
   log(`🔥 ${elName(src.name)} 발화! ${elName(tgt.name)}에게 ${dmg} 피해`);
-  const before = tgt.curHp; const _pd = platingReduce(tgt, dmg); tgt.curHp -= _pd;
-  solarGain(tgt, G.en, _pd);
+  const before = tgt.curHp; fireHit(tgt, dmg, G.en);
   if(tgt.curHp<=0){
     if(tgt.passive?.kind==="lastStand" && !tgt.lastStandUsed){
       tgt.lastStandUsed=true; tgt.curHp=1;
@@ -3326,7 +3542,7 @@ async function endTurn(){
   if(G.pvp){ if(G.role==="guest"){ pvpSendAction({kind:"endTurn"}); } else { pvpEndTurn("me"); } return; }
   { const b = tutoBlock("endTurn"); if(b){ toast(b); return; } }
   sel={hand:null,attacker:null,mode:null}; G.me.hbombReady=false; log("— 당신의 턴 종료 —");
-  tickRegen(); tickClock(G.me);
+  tickRegen(); tickClock(G.me); tickDecay(G.me);
   G.turn="en"; busy=true; renderBattle();
   fx("상대 턴", "#ef4444");
   try{
@@ -3428,7 +3644,7 @@ async function enemyTurn(){
       G.en.energy -= na.active.energy; na.usedActive=true;
       fx(`💥 상대 ${elName(na.name)} 물 폭발!`, "#fb923c"); SFX.explode();
       log(`💥 상대 ${elName(na.name)} 물 폭발! 당신 전체에 ${na.active.value} 데미지`);
-      G.me.field.forEach(t=>{ const _pd = platingReduce(t, na.active.value); t.curHp -= _pd; solarGain(t, G.me, _pd); if(t.curHp<=0) log(`☠️ 당신의 ${elName(t.name)} 파괴됨!`); });
+      G.me.field.forEach(t=>{ fireHit(t, na.active.value, G.me); if(t.curHp<=0) log(`☠️ 당신의 ${elName(t.name)} 파괴됨!`); });
       G.me.field = G.me.field.filter(t=>t.curHp>0);
       renderBattle();
       if(checkEnd()) return;
@@ -3493,8 +3709,7 @@ async function enemyTurn(){
         G.en.energy -= p.active.energy; p.usedActive=true;
         fx(`🔥 상대 ${elName(p.name)} 발화!`, "#fb923c"); SFX.explode();
         log(`🔥 상대 ${elName(p.name)} 발화! ${elName(tgt.name)}에게 ${dmg} 피해`);
-        const before=tgt.curHp; const _pd = platingReduce(tgt, dmg); tgt.curHp-=_pd;
-        solarGain(tgt, G.me, _pd);
+        const before=tgt.curHp; fireHit(tgt, dmg, G.me);
         if(tgt.curHp<=0){
           if(tgt.passive?.kind==="lastStand" && !tgt.lastStandUsed){ tgt.lastStandUsed=true; tgt.curHp=1; }
           else { onCardDeath(tgt,G.me,p); G.me.field=G.me.field.filter(x=>x.iid!==tgt.iid); const of=boronReduce(dmg-before,G.me.field); if(of>0)G.me.hp-=of; }
@@ -3709,7 +3924,7 @@ async function enemyTurn(){
     else { c.canAttack=true; c.hasAttacked=false; }
   });
   G.turn="me"; G.turnCount++; busy=false;
-  tickRegen(); tickClock(G.en);
+  tickRegen(); tickClock(G.en); tickDecay(G.en);
   // 리튬 충전: 내 필드의 리튬이 2턴마다 +1 (최대 3), 방출한 리튬은 충전 안 함
   G.me.field.forEach(c=>{
     if(c.active?.kind==="battery" && !c.batteryDone){
@@ -3806,6 +4021,7 @@ function showResult(win){ hideTip();
   const firstClear = win && !clearedStages[stage];
   if(win){
     moleGain = firstClear ? (STAGE_MOLE[stage]||100) : (STAGE_MOLE_REPEAT[stage]||80);
+    moleGain = Math.min(moleGain, Math.max(0, 99999 - mole));   // 코인 상한 99999 (승리로는 초기화되지 않음)
     mole += moleGain;
     clearedStages[stage] = true;
     if(!gachaUnlocked){ gachaUnlocked = true; justUnlockedGacha = true; }
@@ -3820,7 +4036,6 @@ function showResult(win){ hideTip();
     setTimeout(()=>{ renderTutorial(); toast("코인이 비정상이라 처음부터 다시 시작해요"); }, 900);
     return;
   }
-  const coinWarn = win && mole >= COIN_WARN && mole < COIN_CAP;
 
   // 보상 후보 중 아직 안 가진 것
   const rewardPool = (win && st.reward) ? st.reward.filter(k=>!owned.includes(k)) : [];
@@ -3828,7 +4043,7 @@ function showResult(win){ hideTip();
   G=null;
   setTimeout(()=>{
     const moleMsg = moleGain>0 ? `<div style="color:#5eead4;font-size:14px;font-weight:800;margin:8px 0;">🪙 코인 +${moleGain} (보유 ${mole})</div>` : "";
-    const unlockMsg = justUnlockedGacha ? `<div class="unlock-banner">🎰 <b>뽑기가 열렸어요!</b><br><span style="font-size:12px;font-weight:400;">로비에서 코인으로 새 원소를 뽑을 수 있어요.<br>같은 원소가 나오면 💎 에너지 결정으로 바뀌고, 20개를 모으면 원하는 원소로 바꿀 수 있어요!</span></div>` : "";
+    const unlockMsg = justUnlockedGacha ? `<div class="unlock-banner">🎰 <b>뽑기가 열렸어요!</b><br><span style="font-size:12px;font-weight:400;">로비에서 코인으로 새 원소를 뽑을 수 있어요.<br>같은 원소가 나오면 💎 에너지 결정으로 바뀌고, ${CRYSTAL_FOR_ELEMENT}개를 모으면 원하는 원소로 바꿀 수 있어요!</span></div>` : "";
     const isFinalStage = stage >= MAX_STAGE;
     // 복습판(stage<maxStage): 다시하기 / 로비로
     // 일반 진행 판: 다음 스테이지 / 다시하기
@@ -3921,7 +4136,6 @@ function showResult(win){ hideTip();
           <button class="btn-ghost" onclick="showTitle()">로비로</button></div>
         <div class="ver">v${APP_VERSION}</div></div>`;
     }
-    if(coinWarn) toast("10만을 넘기면 핵을 막기 위해 초기화돼요!");
   }, 900);
 }
 
@@ -3951,7 +4165,7 @@ function resetGame(){
   owned = ["H","O","N","C"];
   deckKeys = null;
   mole = 0; crystal = 0; gachaUnlocked = false; clearedStages = {}; gachaCount = 0;
-  tutoDone = false; tutoStep = 0;
+  tutoDone = false; fusionTutoDone = false; tutoStep = 0;
   hideTutoGuide();
   clearSave();
   slideIdx = 0;
@@ -4510,7 +4724,7 @@ function pvpApplyActive(side, a){
     A.energy-=act.energy; card.usedActive=true;
     fx(`💥 ${actPre}${elName(card.name)} 물 폭발!`, "#fb923c"); SFX.explode();
     log(`💥 ${actPre}${elName(card.name)} 물 폭발! ${defName} 전체에 ${act.value} 데미지`);
-    [...D.field].forEach(t=>{ const _pd=platingReduce(t,act.value); t.curHp-=_pd; solarGain(t,D,_pd); if(t.curHp<=0){ log(`☠️ ${defName}의 ${elName(t.name)} 파괴됨!`); onCardDeath(t,D,null); } });
+    [...D.field].forEach(t=>{ fireHit(t,act.value,D); if(t.curHp<=0){ log(`☠️ ${defName}의 ${elName(t.name)} 파괴됨!`); onCardDeath(t,D,null); } });
     D.field=D.field.filter(t=>t.curHp>0);
   } else if(kind==="stun"){
     if(D.field.length===0) return;
@@ -4598,7 +4812,7 @@ function pvpApplyActive(side, a){
       A.energy-=act.energy; card.usedActive=true;
       fx(`🔥 ${actPre}${elName(card.name)} 발화!`, "#fb923c"); SFX.explode();
       log(`🔥 ${actPre}${elName(card.name)} 발화! ${elName(tgt.name)}에게 ${dmg} 피해`);
-      const before=tgt.curHp; const _pd=platingReduce(tgt,dmg); tgt.curHp-=_pd; solarGain(tgt,D,_pd);
+      const before=tgt.curHp; fireHit(tgt,dmg,D);
       if(tgt.curHp<=0){
         if(tgt.passive?.kind==="lastStand" && !tgt.lastStandUsed){ tgt.lastStandUsed=true; tgt.curHp=1; log(`✨ 불활성! ${elName(tgt.name)}이(가) 버텼어요`); }
         else { log(`☠️ ${defName}의 ${elName(tgt.name)} 파괴됨!`); onCardDeath(tgt,D,card); D.field=D.field.filter(c=>c.iid!==tgt.iid); const ov=boronReduce(dmg-before,D.field); if(ov>0){ D.hp-=ov; log(`➡️ 관통! 넘친 ${ov} 데미지가 본체로`);} }
@@ -4610,7 +4824,7 @@ function pvpEndTurn(side){
   if(PVP.role!=="host") return;
   sel={hand:null,attacker:null,mode:null};
   G[side].hbombReady=false;
-  tickRegen(); tickClock(G[side]);
+  tickRegen(); tickClock(G[side]); tickDecay(G[side]);
   const next = side==="me"?"en":"me";
   G.turn=next; G.turnCount++;
   pvpTurnStartDamage(next);   // 독·축적독·방사능 지연 피해 (스테이지와 동일 순서)
