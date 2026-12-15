@@ -4,11 +4,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🧪 원소카드게임</title>
+<title>원소카드게임</title>
 <!-- 홈 화면 아이콘 (아이콘 PNG는 이 HTML과 같은 폴더에 둘 것) -->
 <link rel="icon" type="image/png" sizes="512x512" href="icon-teal-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-teal-180.png">
 <meta name="apple-mobile-web-app-title" content="원소카드게임">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- 검색 노출용 -->
+<meta name="description" content="원소 카드를 모아 덱을 짜고 원소를 외우며 즐기는 카드 배틀 게임">
+<link rel="canonical" href="https://ccod2.github.io/my-page/">
+<!-- 검색엔진 소유 확인 태그 자리: 네이버 서치어드바이저·구글 서치콘솔에서 받은 <meta ...> 한 줄을 바로 아래에 붙여넣으세요. (업데이트할 때도 이 태그는 지우지 마세요) -->
+
+<meta property="og:title" content="원소카드게임">
+<meta property="og:description" content="원소 카드를 모아 덱을 짜고 원소를 외우며 즐기는 카드 배틀 게임">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ccod2.github.io/my-page/">
+<meta property="og:image" content="https://ccod2.github.io/my-page/icon-teal-512.png">
+<meta name="twitter:card" content="summary">
 <style>
   :root{
     --bg:#151a24; --panel:#1e2532; --ink:#e4e8f0; --ink-soft:#98a2b8; --line:#2e3646;
@@ -97,6 +113,9 @@
   .fus-msg.ok{ color:#ffd43b; }
   .fus-msg.no{ color:#f4757a; }
   .fus-skip{ margin-top:14px; font-size:12px; color:#8793a7; }
+  .gacha-style-toggle{ display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:6px; }
+  .gs-opt{ font-size:13px; font-weight:700; padding:8px 16px; background:#15202f; color:#9fb0c8; border:none; cursor:pointer; }
+  .gs-opt.on{ background:#2b5a8f; color:#fff; }
   #boss30-trans{ position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:rgba(5,8,14,.86); overflow:hidden; transition:background .25s ease; }
   body.b30-lock{ overflow:hidden; }
   .b30-count{ font-size:120px; font-weight:900; color:#fff; text-shadow:0 0 30px rgba(255,80,80,.85), 0 0 10px #fff; position:relative; z-index:2; }
@@ -370,6 +389,8 @@
   .upd-item:last-child{ margin-bottom:0; }
   .upd-title{ font-size:14px; font-weight:800; color:var(--me); margin-bottom:4px; }
   .upd-body{ font-size:13px; line-height:1.55; color:var(--ink-soft); }
+  .upd-item.upd-hi .upd-title{ font-size:17px; }   /* 강조 항목: 약 1.2배 (14→17) */
+  .upd-item.upd-hi .upd-body{ font-size:16px; }    /* 강조 항목: 약 1.2배 (13→16) */
   .pvp-hd{ display:flex; justify-content:space-between; align-items:center; max-width:520px; margin:18px auto 6px; padding:0 6px; font-weight:800; font-size:15px; }
   .pvp-roomrow{ display:grid; grid-template-columns:72px 1fr 84px; gap:8px; align-items:center; max-width:520px; margin:6px auto; padding:9px 12px; min-height:46px; border:1.5px solid var(--line); border-radius:12px; background:var(--panel); }
   .pvp-roomrow .rn{ font-weight:800; font-size:14px; }
@@ -462,7 +483,7 @@ const ELEMENTS = {
         passive:null
         },
   O:  { symbol:"O",  name:"산소", number:8,  group:"산소족",   cost:2, atk:2, hp:3,
-        passive:{ kind:"allyAtkUp", value:1, short:"연소 지원", label:"내 다른 원소의 공격력을 1 높여줘요" }
+        passive:{ kind:"allyAtkUp", value:1, short:"연소 지원", label:"아군 카드의 공격력을 1 높여줘요" }
         },
   N:  { symbol:"N",  name:"질소", number:7,  group:"질소족",   cost:2, atk:1, hp:3,
         passive:{ kind:"shield", value:1, short:"신선 보존", label:"아군 카드가 받는 피해를 1 줄여줘요" }
@@ -502,9 +523,9 @@ const ELEMENTS = {
         passive:null,
         active:{ kind:"heal", value:1, energy:2, short:"회복", label:"에너지 2로 아군 하나의 체력을 1 회복해요. 매 턴 쓸 수 있어요" }
         },
-  P:  { symbol:"P", name:"인", number:15, group:"질소족", cost:4, atk:3, hp:1,
+  P:  { symbol:"P", name:"인", number:15, group:"질소족", cost:4, atk:4, hp:1,
         passive:null,
-        active:{ kind:"blast", value:9, energy:5, short:"발화", label:"에너지 5로 상대 하나에게 9의 강한 피해를 줘요. 한 번만 쓸 수 있어요" }
+        active:{ kind:"blast", value:8, energy:5, short:"발화", label:"에너지 5로 상대 하나에게 8의 강한 피해를 줘요. 산소의 공격력 증가를 받고, 한 번만 쓸 수 있어요" }
         },
   Al: { symbol:"Al", name:"알루미늄", number:13, group:"붕소족", cost:2, atk:3, hp:3,
         passive:null
@@ -581,12 +602,12 @@ const ELEMENTS = {
         passive:{ kind:"stench", value:0, short:"악취", label:"황이 아닌 아군이 있으면, 상대는 공격이나 스킬로 황을 고를 수 없어요." }
         },
   Ni: { symbol:"Ni", name:"니켈", number:28, group:"전이금속", cost:3, atk:1, hp:3,
-        passive:{ kind:"coinflip", value:3, short:"동전 던지기", label:"공격할 때 동전을 던져요. 앞면이면 공격력이 3 올라요." }
+        passive:{ kind:"coinflip", value:3, short:"동전 던지기", label:"내 턴이 시작될 때 동전을 던져요. 앞면이면 이번 턴 내 니켈의 공격력이 3 올라요." }
         },
   Bi: { symbol:"Bi", name:"비스무트", number:83, group:"질소족", cost:4, atk:3, hp:4,
         passive:{ kind:"insulate", value:0, short:"단열", label:"불과 폭발, 운석으로 받는 피해를 무시해요." }
         },
-  Nh: { symbol:"Nh", name:"니호늄", number:113, group:"붕소족", cost:3, atk:4, hp:4,
+  Nh: { symbol:"Nh", name:"니호늄", number:113, group:"붕소족", cost:2, atk:4, hp:4,
         passive:{ kind:"decay", value:1, short:"알파 붕괴", label:"턴이 끝날 때마다 스스로 공격력과 체력이 1씩 줄어요. 4번째에는 사라져요." }
         },
 };
@@ -623,8 +644,8 @@ const DEX = [
   [4,"Be","베릴륨",2,2,"우주망원경의 거울을 만드는 가볍고 단단한 금속이라, 먼 곳을 보듯 상대가 쥔 카드를 들여다봐요"],
   [5,"B","붕소",2,13,"원자로가 넘치지 않게 막아주는 원소라, 넘쳐 들어오는 관통 피해를 줄여줘요"],
   [6,"C","탄소",2,14,"다른 물질의 변화를 돕는 성질이 있어, 다른 원소를 부를 때 에너지를 아껴줘요"],
-  [7,"N","질소",2,15,"과자 봉지에 넣어 과자를 지켜주듯, 아군을 보호해줘요"],
-  [8,"O","산소",2,16,"불을 활활 타오르게 하듯, 옆의 원소가 더 세게 공격하게 해줘요"],
+  [7,"N","질소",2,15,"과자 봉지에 넣어 과자를 지켜주듯, 아군 카드를 보호해줘요"],
+  [8,"O","산소",2,16,"불을 활활 타오르게 하듯, 아군 카드가 더 세게 공격하게 해줘요"],
   [9,"F","플루오린",2,17,"금속도 녹슬게 하는 원소라, 상대의 공격력을 약하게 만들어요"],
   [10,"Ne","네온",2,18,""],
   [11,"Na","소듐",3,1,"물에 닿으면 터지는 성질이라, 상대 전체를 폭발로 공격해요"],
@@ -776,18 +797,14 @@ function findRecipe(k1, k2){
 }
 // 융합 재료 1개 소모 (마지막 1개까지 쓰면 보유에서 빠지고 덱에서도 제거)
 function consumeMaterial(k){
-  stock[k] = Math.max(0, (stock[k]||0) - 1);
-  if(stock[k] <= 0){
-    owned = owned.filter(x=>x!==k);
-    if(Array.isArray(deckKeys)) deckKeys = deckKeys.filter(x=>x!==k);
-  }
+  stock[k] = Math.max(1, (stock[k]||1) - 1);   // 처음 얻은 한 장은 융합으로 사라지지 않음(보유에서도 안 빠짐)
 }
 // 융합 시도: 차감·판정·저장을 한 번에 즉시 처리(새로고침으로 실패 취소 방지). 연출은 결과를 받아 호출한 쪽에서.
 function attemptFusion(aKey, bKey){
   const recipe = findRecipe(aKey, bKey);
   if(!recipe) return { ok:false, reason:"레시피가 없어요" };
   if(aKey===bKey) return { ok:false, reason:"서로 다른 두 원소가 필요해요" };
-  if((stock[aKey]||0) < 1 || (stock[bKey]||0) < 1) return { ok:false, reason:"재료가 부족해요" };
+  if((stock[aKey]||0) < 2 || (stock[bKey]||0) < 2) return { ok:false, reason:"재료가 부족해요" };
   if(mole < FUSION_COST) return { ok:false, reason:"코인이 부족해요" };
   mole -= FUSION_COST;
   consumeMaterial(aKey);
@@ -806,7 +823,7 @@ const FUSION_SLIDES = [
   { emoji:"🧪", body:"원소 두 개를 합치면 새로운 인공원소가 나올 수도 있어요. 코인 100개가 들어요." },
   { emoji:"🎲", body:"성공 확률은 1%예요. 운이 아주 좋아야 성공해요." },
   { emoji:"💸", body:"실패하면 재료로 쓴 원소와 코인 100개가 사라져요." },
-  { emoji:"🎁", body:"재료 원소도 뽑기나 에너지 결정 " + CRYSTAL_FOR_ELEMENT + "개로 얻을 수 있어요." },
+  { emoji:"🎁", body:"재료 원소도 뽑기나 에너지 결정 " + CRYSTAL_FOR_ELEMENT + "개로 얻을 수 있지만, 처음 얻은 한 장은 재료로 쓰이지 않아요." },
 ];
 function showFusionTutorial(idx){
   fusionSlideIdx = idx;
@@ -837,9 +854,10 @@ function showFusion(){
 function renderFusion(){
   const recipe = FUSION_RECIPES[0];   // 1.6.0: 레시피 1개
   const na = stock[recipe.a]||0, nb = stock[recipe.b]||0;
-  const canFuse = na>=1 && nb>=1 && mole>=FUSION_COST;
+  const ua = Math.max(0, na-1), ub = Math.max(0, nb-1);   // 처음 한 장은 재료로 못 씀
+  const canFuse = na>=2 && nb>=2 && mole>=FUSION_COST;
   let reason = "";
-  if(na<1 || nb<1) reason = "재료가 부족해요 (아연·비스무트가 각각 1개 이상 필요해요)";
+  if(na<2 || nb<2) reason = "재료가 부족해요 · 처음 얻은 한 장은 재료로 쓰이지 않아요 (각각 2장 이상 필요)";
   else if(mole<FUSION_COST) reason = "코인이 부족해요";
   document.getElementById("app").innerHTML = `
     <div style="text-align:center; padding-top:16px;">
@@ -851,9 +869,9 @@ function renderFusion(){
         <span>🪙 코인 <b>${mole}</b></span>
       </div>
       <div class="fusion-recipe">
-        <div class="fus-slot">${chipHTML(recipe.a)}<div class="fus-cnt">보유 ${na}개</div></div>
+        <div class="fus-slot">${chipHTML(recipe.a)}<div class="fus-cnt">보유 ${na} · 사용 ${ua}</div></div>
         <div class="fus-plus">+</div>
-        <div class="fus-slot">${chipHTML(recipe.b)}<div class="fus-cnt">보유 ${nb}개</div></div>
+        <div class="fus-slot">${chipHTML(recipe.b)}<div class="fus-cnt">보유 ${nb} · 사용 ${ub}</div></div>
         <div class="fus-arrow">→</div>
         <div class="fus-slot">${chipHTML(recipe.result)}<div class="fus-cnt">인공원소</div></div>
       </div>
@@ -1094,15 +1112,19 @@ function fx(text, color){
 }
 
 // 패시브 계산
+// 산소 연소 지원 보너스 (상대 필드에 아르곤이 있으면 0). 발화도 이 보너스를 받음.
+function allyAtkBonus(card, field){
+  if(!field) return 0;
+  let foeField=null;
+  if(G){ if(field===G.me.field) foeField=G.en.field; else if(field===G.en.field) foeField=G.me.field; }
+  if(foeField && foeField.some(c=>c.passive?.kind==="argon")) return 0;
+  let a=0; field.forEach(c=>{ if(c.iid!==card.iid && c.passive?.kind==="allyAtkUp") a+=c.passive.value; });
+  return a;
+}
 function effAtk(card, field){
   // 헬륨(불활성)이나 공격력 0 카드는 반응/버프를 받지 않음
   if(card.atk===0 || card.passive?.kind==="lastStand") return card.atk;
-  // 아르곤: 상대 필드에 아르곤이 살아 있으면 산소의 연소 지원(allyAtkUp)이 작동 안 함
-  let foeField = null;
-  if(G){ if(field===G.me.field) foeField=G.en.field; else if(field===G.en.field) foeField=G.me.field; }
-  const argonBlocked = foeField && foeField.some(c=>c.passive?.kind==="argon");
-  let a=card.atk + (card.clockTicks||0);  // 원자시계(세슘) 성장분
-  if(!argonBlocked){ field.forEach(c=>{ if(c.iid!==card.iid && c.passive?.kind==="allyAtkUp") a+=c.passive.value; }); }
+  let a=card.atk + (card.clockTicks||0) + (card.niBuff||0) + allyAtkBonus(card, field);
   if(card.corrode){ a = Math.max(1, a - card.corrode); } // 부식: 공격력 깎임(최소 1)
   return a;
 }
@@ -1178,6 +1200,26 @@ function tickRegen(){
     }
   }));
 }
+// 자기 턴이 시작될 때(= 상대 턴 종료 시점): 티타늄 회복 + 니켈 동전 한 번
+function turnStartEffects(P){
+  if(!G || !P) return;
+  P.field.forEach(c=>{
+    if(c.passive?.kind==="regen" && c.curHp>0){
+      const mx=c.maxHp||c.hp;
+      if(c.curHp<mx){ c.curHp=Math.min(mx, c.curHp+c.passive.value); log(`🛡️ ${elName(c.name)} 산화막 재생! (❤${c.curHp})`); }
+    }
+  });
+  const nis = P.field.filter(c=>c.passive?.kind==="coinflip");
+  if(nis.length){
+    const heads = Math.random() < 0.5;
+    const bonus = nis[0].passive.value || 3;
+    nis.forEach(c=> c.niBuff = heads ? bonus : 0);
+    if(heads){ log(`🪙 니켈 동전 앞면! 이번 턴 니켈 공격력 +${bonus}`); fx(`🪙 앞면! +${bonus}`, "#f5c344"); }
+    else { log("🪙 니켈 동전 뒷면"); }
+  }
+  const other = (P===G.me) ? G.en : G.me;   // 직전(상대) 턴 니켈 버프 정리
+  if(other) other.field.forEach(c=>{ if(c.passive?.kind==="coinflip") c.niBuff=0; });
+}
 function shieldFor(card, field){ let s=0; field.forEach(c=>{ if(c.iid!==card.iid && c.passive?.kind==="shield") s+=c.passive.value; }); return s; }
 function costOf(card, field){
   if(card.passive?.kind==="hbomb" && G && ((field===G.me.field && G.me.hbombReady) || (field===G.en.field && G.en.hbombReady))) return 0;
@@ -1251,7 +1293,7 @@ function chipHTML(k){
       <div class="msym" style="background:linear-gradient(180deg, ${g.band} -40%, #1e2532 60%)">${e.symbol}</div></div>
     <div class="mlabel">${elName(e.name)}</div></div>`;
 }
-function showTitle(){ hideTip();
+function showTitle(){ hideTip(); try{ checkNewVersion(); }catch(e){}
   const deckWarn = needsDeck()
     ? `<div style="margin-bottom:10px; color:#fb923c; font-size:13px; font-weight:700;">⚠️ 원소가 6개를 넘었어요! 도감에서 덱을 짜야 전투할 수 있어요</div>` : "";
   // 내 덱 표시 (덱 미완성이면 자동으로 들어갈 원소들)
@@ -1335,13 +1377,20 @@ function showGacha(){
         <div style="font-size:12px; color:var(--ink-soft); margin-bottom:12px;">특정 원소 두 개를 합쳐 인공원소를 만들어요</div>
         <button class="btn-active" onclick="showFusion()">융합하러 가기</button>
       </div>
+      <div style="margin-top:16px; font-size:12px; color:var(--ink-soft);">뽑기 연출</div>
+      <div class="gacha-style-toggle">
+        <button class="gs-opt${GACHA_STYLE==='card'?' on':''}" onclick="setGachaStyle('card')">현재 연출</button>
+        <button class="gs-opt${GACHA_STYLE==='classic'?' on':''}" onclick="setGachaStyle('classic')">이전 연출</button>
+      </div>
       <button class="btn-ghost" style="margin-top:18px;" onclick="showTitle()">← 로비로</button>
     </div>`;
 }
 
 // 뽑기 실행
 // ===== 뽑기 연출 선택 =====
-const GACHA_STYLE = "card";   // "card"=새 카드 완성 연출, "classic"=기존 양성자·빛기둥
+let GACHA_STYLE = "card";   // "card"=새 카드 완성 연출, "classic"=기존 양성자·빛기둥
+try{ const _gs=localStorage.getItem("gachaStyle"); if(_gs==="classic"||_gs==="card") GACHA_STYLE=_gs; }catch(e){}
+function setGachaStyle(s){ if(s!=="card"&&s!=="classic") return; GACHA_STYLE=s; try{ localStorage.setItem("gachaStyle", s); }catch(e){} showGacha(); }
 // 새 연출 단계별 시간(ms) — 폰 보고 조절. 원소 무게와 무관하게 전체 길이 동일.
 const DROP_DURATION = 720;  // 1. 낙하+착지(가속 낙하→눌림→튕김) 전체 길이. 숫자만 바꿔 조절
 const GC_LIT    = 760;   // 칸이 빛났다가 값이 나타나는 시간 (가격·공격·체력·원자번호·이름 공통)
@@ -1643,7 +1692,7 @@ function doExchange(key){
 // 새 공지 추가: 아래 배열 '맨 앞'에 { version, date, items:[{title, body}, ...] } 한 칸을 넣으면 됩니다.
 //   - 번호(1. 2. ...)는 자동으로 붙어요.  - body 안에서 \n 으로 줄바꿈해요(2~3줄 권장).
 // ============================================================
-const APP_VERSION = "2.0.0";                              // 게임 버전
+const APP_VERSION = "2.1.0";                              // 게임 버전
 // 버전 비교: a >= b ? 숫자 부분을 나눠서 비교 (1.1.0, 1.10.0 도 올바르게)
 function verGE(a, b){
   const pa=String(a).split('.').map(n=>parseInt(n,10)||0), pb=String(b).split('.').map(n=>parseInt(n,10)||0);
@@ -1651,7 +1700,54 @@ function verGE(a, b){
   return true;
 }
 const UPDATES_ENABLED = verGE(APP_VERSION, "1.0.0");      // '업데이트 소식'은 1.0.0부터 표시
+// 새 버전 자동 확인: 실제 페이지를 받아 APP_VERSION을 읽고 더 높으면 안내창(닫기 불가)
+let _newVerFound = false, _lastVerCheck = 0;
+async function checkNewVersion(){
+  if(_newVerFound){ maybeShowNewVersion(); return; }
+  const now = Date.now(); if(now - _lastVerCheck < 30000) return; _lastVerCheck = now;
+  try{
+    const res = await fetch(location.href, { cache:"no-store" });
+    if(!res.ok) return;
+    const txt = await res.text();
+    const m = txt.match(/const APP_VERSION = "([0-9.]+)"/);
+    if(!m) return;
+    const live = m[1];
+    if(live !== APP_VERSION && verGE(live, APP_VERSION)){ _newVerFound = true; maybeShowNewVersion(); }
+  }catch(e){ /* 오프라인 등 → 조용히 넘어감 */ }
+}
+function maybeShowNewVersion(){
+  if(!_newVerFound) return;
+  if(typeof PVP!=="undefined" && PVP && PVP.on && G && G.pvp && !PVP.ended) return;  // PvP 중엔 대결 끝난 뒤
+  if(document.getElementById("newver-modal")) return;
+  const ov = document.createElement("div");
+  ov.id = "newver-modal";
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;";
+  ov.innerHTML = `<div style="background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:24px 22px;max-width:340px;width:100%;text-align:center;box-shadow:var(--shadow);">
+    <div style="font-size:16px;font-weight:800;line-height:1.5;margin-bottom:18px;">새 버전이 나왔으니 새로 고침해 주세요</div>
+    <button class="btn-primary" style="width:100%;font-size:16px;" onclick="location.reload(true)">새로 고침</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+setInterval(()=>{ try{ checkNewVersion(); }catch(e){} }, 180000);  // 몇 분마다
+function showPvpVerMismatch(){
+  if(document.getElementById("newver-modal")) return;
+  const ov = document.createElement("div");
+  ov.id = "newver-modal";
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;";
+  ov.innerHTML = `<div style="background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:24px 22px;max-width:340px;width:100%;text-align:center;box-shadow:var(--shadow);">
+    <div style="font-size:16px;font-weight:800;line-height:1.5;margin-bottom:18px;">상대와 대결을 하기 위해 둘 다 새 버전으로 맞춰 주세요</div>
+    <button class="btn-primary" style="width:100%;font-size:16px;" onclick="location.reload(true)">새로 고침</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
 const UPDATES = [
+  { version:"2.1.0", date:"2026-12-15", items:[
+    { title:"홈 화면 앱 모드 추가", body:"홈 화면에 추가하면 주소창 없이 앱처럼 열립니다", highlight:true },
+    { title:"새 버전 안내 추가", body:"새 버전이 나오면 새로 고침을 안내합니다" },
+    { title:"뽑기 연출 선택 추가", body:"뽑기 화면에서 현재 연출과 이전 연출 중 원하는 것을 고를 수 있습니다" },
+    { title:"밸런스 패치", body:"니켈: [동전 던지기]를 매 턴 시작할 때 한 번에 하게 변경\n티타늄: 회복 시점을 내 턴 시작 때로 변경\n인: 공격력 증가 (3 → 4)\n발화 피해 감소 (9 → 8)\n발화가 산소의 공격력 증가를 받음\n니호늄: 필요 에너지 감소 (3 → 2)" },
+    { title:"버그 수정", body:"융합에서 처음 얻은 원소가 사라지던 문제를 고쳤습니다" },
+  ]},
   { version:"2.0.0", date:"2026-12-10", items:[
     { title:"신규 원소 1종 추가", body:"비스무트: 단열\n자세한 설명은 인게임에서 확인하실 수 있습니다." },
     { title:"신규 스테이지 1개", body:"31 스테이지 추가 (30스테이지 클리어 후 도전 가능)" },
@@ -1718,7 +1814,7 @@ function showUpdatePopup(){
   if(document.getElementById("upd-popup")) return;
   const u = UPDATES[0];
   const esc = t => (t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const items = u.items.map((it,i)=>`<div class="upd-item"><div class="upd-title">${i+1}. ${esc(it.title)}</div><div class="upd-body">${esc(it.body).replace(/\n/g,"<br>")}</div></div>`).join("");
+  const items = u.items.map((it,i)=>`<div class="upd-item${it.highlight?' upd-hi':''}"><div class="upd-title">${i+1}. ${esc(it.title)}</div><div class="upd-body">${esc(it.body).replace(/\n/g,"<br>")}</div></div>`).join("");
   const ov = document.createElement("div");
   ov.id = "upd-popup";
   ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px;";
@@ -2959,7 +3055,7 @@ function attackFace(){
   if(!aCard||!aCard.canAttack||aCard.hasAttacked) return;
   // 수은 침투가 아니면, 상대 카드 있을 때 본체 공격 불가
   if(aCard.passive?.kind!=="infiltrate" && G.en.field.length>0){ toast("상대 카드를 먼저 없애야 해요"); return; }
-  const dmg = effAtk(aCard, G.me.field) + coinAtk(aCard); G.en.hp -= dmg;
+  const dmg = effAtk(aCard, G.me.field); G.en.hp -= dmg;
   log(`💥 ${dispName(aCard)} → 상대 본체에 ${dmg} 데미지! (남은 ${Math.max(0,G.en.hp)})`);
   fx(`💥 본체에 ${dmg}!`, "#ef4444"); SFX.pierce();
   aCard.hasAttacked=true; sel.attacker=null;
@@ -2968,7 +3064,6 @@ function attackFace(){
   if(checkEnd())return;
 }
 function dealToUnit(aCard, tCard, atkField, defP, defName, defSide){
-  const coinBonus = coinAtk(aCard);   // 니켈: 공격마다 동전(앞면 +3)
   // 도금: 직접 공격 1회 완전 방어 (질소 감소·헬륨 버티기·관통·우라늄 오염 모두 미발생)
   if(tCard && tCard.plated){
     tCard.plated = false;
@@ -2976,7 +3071,7 @@ function dealToUnit(aCard, tCard, atkField, defP, defName, defSide){
     fx(`🛡️ ${dispName(tCard)} 도금 방어!`, "#60a5fa"); SFX.hit();
     return;
   }
-  let dmg = effAtk(aCard, atkField) + coinBonus;
+  let dmg = effAtk(aCard, atkField);
   const shield = shieldFor(tCard, defP.field);
   const realDmg = Math.max(0, dmg - shield);
   if(shield>0) log(`🛡️ 신선 보존! ${dispName(tCard)} 데미지 ${shield} 감소`);
@@ -3449,7 +3544,7 @@ function blastTarget(iid){
   if(pvpGActive("blast", sel.srcIid, iid)) return;
   G.me.energy -= src.active.energy;
   src.usedActive = true;
-  const dmg = src.active.value;
+  const dmg = src.active.value + allyAtkBonus(src, G.me.field);
   fx(`🔥 ${elName(src.name)} 발화!`, "#fb923c"); SFX.explode();
   log(`🔥 ${elName(src.name)} 발화! ${elName(tgt.name)}에게 ${dmg} 피해`);
   const before = tgt.curHp; fireHit(tgt, dmg, G.en);
@@ -3479,7 +3574,7 @@ function blastFace(){
   if(pvpGActive("blast", sel.srcIid, null, true)) return;
   G.me.energy -= src.active.energy;
   src.usedActive = true;
-  const dmg = src.active.value;
+  const dmg = src.active.value + allyAtkBonus(src, G.me.field);
   G.en.hp -= dmg;
   fx(`🔥 본체에 발화 ${dmg}!`, "#fb923c"); SFX.explode();
   log(`🔥 ${elName(src.name)} 발화! 상대 본체에 ${dmg} 피해`);
@@ -3542,7 +3637,7 @@ async function endTurn(){
   if(G.pvp){ if(G.role==="guest"){ pvpSendAction({kind:"endTurn"}); } else { pvpEndTurn("me"); } return; }
   { const b = tutoBlock("endTurn"); if(b){ toast(b); return; } }
   sel={hand:null,attacker:null,mode:null}; G.me.hbombReady=false; log("— 당신의 턴 종료 —");
-  tickRegen(); tickClock(G.me); tickDecay(G.me);
+  tickClock(G.me); tickDecay(G.me); turnStartEffects(G.en);
   G.turn="en"; busy=true; renderBattle();
   fx("상대 턴", "#ef4444");
   try{
@@ -3701,7 +3796,7 @@ async function enemyTurn(){
     if(p.active.energy<=G.en.energy){
       await wait(500);
       if(!G) return;
-      const dmg = p.active.value;
+      const dmg = p.active.value + allyAtkBonus(p, G.en.field);
       // 도발 있으면 도발부터, 아니면 체력 높은 카드, 카드 없으면 본체
       const pool = pickable(G.me.field, null);
       if(pool.length>0){
@@ -3857,13 +3952,13 @@ async function enemyTurn(){
     if(!G) return; await wait(550);
     const live = G.en.field.find(c=>c.iid===aCard.iid); if(!live||live.hasAttacked) continue;
     if(G.me.field.length===0){
-      const dmg = effAtk(live, G.en.field) + coinAtk(live); G.me.hp -= dmg;
+      const dmg = effAtk(live, G.en.field); G.me.hp -= dmg;
       log(`💥 상대 ${elName(live.name)} → 당신 본체에 ${dmg} 데미지! (남은 ${Math.max(0,G.me.hp)})`);
       fx(`💥 내 본체에 ${dmg}!`, "#ef4444"); SFX.pierce();
       renderBattle(); flashHp("me");
     } else if(live.passive?.kind==="infiltrate"){
       // 수은 침투: 도발 무시하고 본체 직접 (7스테 컨셉)
-      const dmg = effAtk(live, G.en.field) + coinAtk(live); G.me.hp -= dmg;
+      const dmg = effAtk(live, G.en.field); G.me.hp -= dmg;
       log(`💧 상대 ${elName(live.name)}이(가) 방어를 뚫고 본체에 ${dmg} 데미지!`);
       fx(`💧 침투! 본체에 ${dmg}!`, "#e5e7eb"); SFX.pierce();
       renderBattle(); flashHp("me");
@@ -3880,10 +3975,15 @@ async function enemyTurn(){
         if(killable.length){ killable.sort((a,b)=>botSeenHp(b)-botSeenHp(a)); tCard=killable[0]; }
         else if(buffers.length){ tCard=buffers[0]; }
         else { tCard=[...pool].sort((a,b)=>botSeenHp(a)-botSeenHp(b))[0]; }
+        // 질소 보호막: 고른 대상엔 피해가 0인데 질소엔 피해가 들어가면 질소부터 (수은>철>황 우선순위는 pickable이 이미 보장)
+        if(tCard && (dmg - shieldFor(tCard, G.me.field)) <= 0){
+          const hitN = pool.filter(t=> t.passive?.kind==="shield" && (dmg - shieldFor(t, G.me.field)) > 0);
+          if(hitN.length){ hitN.sort((a,b)=>botSeenHp(a)-botSeenHp(b)); tCard=hitN[0]; }
+        }
       }
       // 안전장치: 대상이 없으면(필드가 방금 비었으면) 본체 공격
       if(!tCard){
-        const dmg = effAtk(live, G.en.field) + coinAtk(live); G.me.hp -= dmg;
+        const dmg = effAtk(live, G.en.field); G.me.hp -= dmg;
         log(`💥 상대 ${elName(live.name)} → 당신 본체에 ${dmg} 데미지!`);
         fx(`💥 내 본체에 ${dmg}!`, "#ef4444"); SFX.pierce();
         renderBattle(); flashHp("me");
@@ -3924,7 +4024,7 @@ async function enemyTurn(){
     else { c.canAttack=true; c.hasAttacked=false; }
   });
   G.turn="me"; G.turnCount++; busy=false;
-  tickRegen(); tickClock(G.en); tickDecay(G.en);
+  tickClock(G.en); tickDecay(G.en); turnStartEffects(G.me);
   // 리튬 충전: 내 필드의 리튬이 2턴마다 +1 (최대 3), 방출한 리튬은 충전 안 함
   G.me.field.forEach(c=>{
     if(c.active?.kind==="battery" && !c.batteryDone){
@@ -4430,6 +4530,7 @@ function pvpHostIncoming(c, my){
     }
     if(d.t==='join'){
       if(pvpConn){ try{ c.send({t:'full'}); }catch(e){} setTimeout(()=>{try{c.close();}catch(e){}},300); return; }
+      if(d.ver !== APP_VERSION){ try{ c.send({t:'vermismatch'}); }catch(e){} setTimeout(()=>{try{c.close();}catch(e){}},400); showPvpVerMismatch(); return; }
       accepted=true; pvpConn=c;
       c.on('close', ()=>{ if(my!==pvpSess||pvpConn!==c) return; if(PVP.waitingRematch){ pvpOppLeftWhileWaiting(); return; } if(PVP.ended){ pvpOppGoneOnResult(); return; } pvpOnDisconnect(); });
       c.on('error', ()=>{ if(my!==pvpSess||pvpConn!==c) return; if(PVP.waitingRematch){ pvpOppLeftWhileWaiting(); return; } if(PVP.ended){ pvpOppGoneOnResult(); return; } if(PVP.ready) pvpOnDisconnect(); });
@@ -4488,13 +4589,14 @@ function pvpClaimSlot(n, my){
 function pvpGuestAttach(c, my){
   pvpConn=c;
   let welcomed=false, rejected=false;
-  const sendJoin = ()=>{ try{ c.send({t:'join', deck: activeDeckKeys()}); }catch(e){} };
+  const sendJoin = ()=>{ try{ c.send({t:'join', deck: activeDeckKeys(), ver: APP_VERSION}); }catch(e){} };
   if(c.open) sendJoin(); else c.on('open', sendJoin);
   c.on('data', d=>{
     if(my!==pvpSess || !d || typeof d!=='object') return;
     if(!welcomed){
       if(d.t==='welcome'){ welcomed=true; clearTimeout(pvpConnectTimer); PVP.role="guest"; PVP.on=true; startPvpPing(); }
       else if(d.t==='full'){ rejected=true; toast("이미 다른 친구가 들어간 방이에요. 목록을 새로고침해 보세요."); pvpResetNet(); showPvpRooms(); }
+      else if(d.t==='vermismatch'){ rejected=true; pvpResetNet(); showPvpVerMismatch(); }
       return;
     }
     pvpOnData(d);
@@ -4688,7 +4790,7 @@ function pvpApplyAttackFace(side, aIid){
   const aCard=A.field.find(c=>c.iid===aIid);
   if(!aCard||!aCard.canAttack||aCard.hasAttacked) return;
   if(aCard.passive?.kind!=="infiltrate" && D.field.length>0) return;
-  const dmg=effAtk(aCard, A.field) + coinAtk(aCard); D.hp-=dmg;
+  const dmg=effAtk(aCard, A.field); D.hp-=dmg;
   SFX.pierce(); aCard.hasAttacked=true;
   if(aCard.key==="H") hbombTrigger(A, side==="me"?"당신":"상대");
   flashHp(DS);
@@ -4799,7 +4901,7 @@ function pvpApplyActive(side, a){
     fx(`🧪 갈륨 분열!`, "#60a5fa"); SFX.summon();
     log(`🧪 ${actPre}${elName(card.name)} 분열! 갈륨이 둘로 나뉘었어요`);
   } else if(kind==="blast"){
-    const dmg=act.value;
+    const dmg=act.value + allyAtkBonus(card, A.field);
     if(a.face){
       if(D.field.length>0) return;
       A.energy-=act.energy; card.usedActive=true; D.hp-=dmg;
@@ -4824,7 +4926,7 @@ function pvpEndTurn(side){
   if(PVP.role!=="host") return;
   sel={hand:null,attacker:null,mode:null};
   G[side].hbombReady=false;
-  tickRegen(); tickClock(G[side]); tickDecay(G[side]);
+  tickClock(G[side]); tickDecay(G[side]); turnStartEffects(G[side==="me"?"en":"me"]);
   const next = side==="me"?"en":"me";
   G.turn=next; G.turnCount++;
   pvpTurnStartDamage(next);   // 독·축적독·방사능 지연 피해 (스테이지와 동일 순서)
