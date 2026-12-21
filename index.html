@@ -1562,7 +1562,7 @@ function showTitle(){ setMusicZone("lobby"); hideTip(); try{ checkNewVersion(); 
 // ============================================================
 
 // 친구 대결 메인 화면
-function showGacha(){ setMusicZone("gacha");
+function showGacha(){ setMusicZone("lobby");
   const canDraw = mole >= GACHA_COST;
   const canExchange = crystal >= CRYSTAL_FOR_ELEMENT;
   document.getElementById("app").innerHTML = `
@@ -1645,6 +1645,7 @@ function doGacha(){
 
 // 뽑기 연출 분기: GACHA_STYLE 로 둘 중 하나 선택
 function playGachaAnim(key, isNew, stacked){
+  setMusicZone("gacha");                               // 뽑기 음악은 연출 시작 때 한 번
   if(GACHA_STYLE === "classic") return playGachaClassic(key, isNew, stacked);
   return playGachaCard(key, isNew, stacked);
 }
@@ -1846,7 +1847,7 @@ function showGachaNumber(){
   if(core){ core.textContent = e.number; core.style.color = "#fff"; core.style.textShadow = `0 0 24px ${g.band}, 0 0 48px ${g.band}`; core.classList.add("show"); }
   setTimeout(()=>{ if(!gachaSkipped) showGachaResult(); }, 1100);
 }
-function showGachaResult(){
+function showGachaResult(){ setMusicZone("lobby");  // 결과·스킵 시 로비 음악으로 복귀(가챠 0.5초 페이드아웃)
   const {key, isNew, stacked} = gachaResult;
   const e = ELEMENTS[key]; const g = gColor(e);
   const msg = isNew
@@ -1904,7 +1905,7 @@ function doExchange(key){
 // 새 공지 추가: 아래 배열 '맨 앞'에 { version, date, items:[{title, body}, ...] } 한 칸을 넣으면 됩니다.
 //   - 번호(1. 2. ...)는 자동으로 붙어요.  - body 안에서 \n 으로 줄바꿈해요(2~3줄 권장).
 // ============================================================
-const APP_VERSION = "2.2.1";                              // 게임 버전
+const APP_VERSION = "2.2.2";                              // 게임 버전
 // 버전 비교: a >= b ? 숫자 부분을 나눠서 비교 (1.1.0, 1.10.0 도 올바르게)
 function verGE(a, b){
   const pa=String(a).split('.').map(n=>parseInt(n,10)||0), pb=String(b).split('.').map(n=>parseInt(n,10)||0);
@@ -1953,6 +1954,9 @@ function showPvpVerMismatch(){
   document.body.appendChild(ov);
 }
 const UPDATES = [
+  { version:"2.2.2", date:"2026-12-21", items:[
+    { title:"버그 수정", body:"하드코어 보스 2페이즈에서 플레이어가 먼저 시작하던 문제를 고쳤습니다\n뽑기 탭에 들어가면 뽑기 음악이 나오던 문제를 고쳤습니다\n뽑기를 넘겨도 음악이 계속 나오던 문제를 고쳤습니다" },
+  ]},
   { version:"2.2.1", date:"2026-12-19", items:[
     { title:"배경음악 추가", body:"로비, 배틀, 뽑기 화면에 배경음악을 추가했습니다\n설정에서 음악을 끄거나 음량을 조절할 수 있습니다" },
   ]},
@@ -2720,8 +2724,7 @@ function startBattle(){
     log(`🔥 하드코어 ${st.label} 시작! 상대가 먼저 시작해요. (내 체력 ${HARD_START_HP})`);
     renderBattle();
     fx(st.boss ? `${stage===10?'☢️':'⛓️'} 보스 등장!` : `🔥 ${st.label}`, st.boss ? "#a3e635" : "#ef4444");
-    G.turn="en"; busy=true; renderBattle();
-    setTimeout(async ()=>{ if(!G) return; try{ await enemyTurn(); }catch(err){ console.error("하드코어 봇 턴 오류:", err); if(G){ G.me.maxEnergy=Math.min(MAX_ENERGY,G.me.maxEnergy+1); G.me.energy=Math.min(20,G.me.maxEnergy+(G.me.solarPending||0)); G.me.solarPending=0; drawFor(G.me,"당신"); G.me.field.forEach(c=>{c.canAttack=true;c.hasAttacked=false;c.flashStunned=false;}); G.turn="me"; G.turnCount++; busy=false; renderBattle(); } } }, 450);
+    runBotFirstTurn();
   } else {
     log(`⚔️ ${st.label} 시작! 당신의 턴입니다.`);
     renderBattle();
@@ -2800,6 +2803,10 @@ function startBossPhase2(){
   SFX.lose();
   setTimeout(()=>{ glitch.remove(); doBossPhase2Swap(false); }, 2200);
 }
+function runBotFirstTurn(){
+  G.turn="en"; busy=true; renderBattle();
+  setTimeout(async ()=>{ if(!G) return; try{ await enemyTurn(); }catch(err){ console.error("봇 선공 턴 오류:", err); if(G){ G.me.maxEnergy=Math.min(MAX_ENERGY,G.me.maxEnergy+1); G.me.energy=Math.min(20,G.me.maxEnergy+(G.me.solarPending||0)); G.me.solarPending=0; drawFor(G.me,"당신"); G.me.field.forEach(c=>{c.canAttack=true;c.hasAttacked=false;c.flashStunned=false;}); G.turn="me"; G.turnCount++; busy=false; renderBattle(); } } }, 450);
+}
 function doBossPhase2Swap(isTi){
   // 2페이즈: 상대 새로 + 내 필드·손패·에너지 초기화 (맨바닥부터!)
   const p2 = BOSS_PHASE2_MAP[stage] || BOSS_PHASE2;
@@ -2809,17 +2816,17 @@ function doBossPhase2Swap(isTi){
   G.me.field = [];
   G.me.deck = myDeck.slice(START_HAND);
   G.me.hand = myDeck.slice(0, START_HAND);
-  G.me.energy = 1; G.me.maxEnergy = 1; G.me.solarPending = 0;
+  G.me.energy = hardcore ? 0 : 1; G.me.maxEnergy = hardcore ? 0 : 1; G.me.solarPending = 0;
   G.botMiss = p2.miss;
   G.bossPhase = 2;
   G.turnCount = 1;                                    // 2페는 1턴부터 다시 셈(1페와 합산 X)
   G.me.hbombReady = false; G.en.hbombReady = false;   // 그 턴짜리 플래그 리셋(수소 때린 턴→아인슈타이늄 공짜소환 버그 방지)
-  G.turn = "me"; busy=false;
   sel={hand:null,attacker:null,mode:null};
   log(stage===30 ? "💥 보스 2페이즈! 폭발과 함께 새로운 적들이 쏟아져 나왔다!"
       : isTi ? "⛓️ 보스 2페이즈! 티타늄이 산화막을 두르고 다시 일어섰다!"
       : "☢️ 보스 2페이즈! 우라늄이 폭주하며 판을 쓸어버렸다!");
-  renderBattle();
+  if(hardcore){ runBotFirstTurn(); }                    // 하드코어 2페: 1페와 동일하게 상대 선공(내 에너지 0)
+  else { G.turn = "me"; busy=false; renderBattle(); }   // 일반 2페: 그대로 내가 선공(에너지 1)
   const enZone = document.querySelector(".zone.en");
   if(enZone) enZone.classList.add("phase2-enter"); // 옆에서 2페이즈 보스 등장
   if(!isTi && stage!==30) fx("☢️ 2페이즈!", "#a3e635"); // 20·30스테는 전용 연출로 처리
@@ -2996,10 +3003,9 @@ function cardHTML(c, ctx, field){
 
   // 능력 정보 → 마우스 올리면 하단 고정 툴팁에 표시
   let hover = "";
-  if(e.passive){
-    hover = `onmouseenter="showTip('${e.passive.short}','${e.passive.label}',false)" onmouseleave="hideTip()"`;
-  } else if(e.active){
-    hover = `onmouseenter="showTip('${e.active.short}','${e.active.label}',true)" onmouseleave="hideTip()"`;
+  const _tipKind = e.passive ? "p" : (e.active ? "a" : "");
+  if(_tipKind){
+    hover = `data-elkey="${showFake ? c.disguiseKey : c.key}" data-tipkind="${_tipKind}" onmouseenter="showTipEl(this)" onmouseleave="hideTip()"`;
   }
 
   return `<div class="${cls}" ${onclick} ${hover}>
@@ -3021,6 +3027,7 @@ function cardHTML(c, ctx, field){
 }
 
 // 하단 고정 툴팁
+function showTipEl(el){ if(!el) return; const ab=ELEMENTS[el.dataset.elkey]; if(!ab) return; const info=(el.dataset.tipkind==="a")?ab.active:ab.passive; if(!info) return; showTip(info.short, info.label, el.dataset.tipkind==="a"); }
 function showTip(name, desc, isActive){
   if(G && G.tutorial && tutoStep===4 && name===ELEMENTS.O.passive.short){
     tutoStep=5; showTutoGuide(); renderBattle();
