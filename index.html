@@ -470,6 +470,38 @@
   .chip .mini .mband{ height:5px; }
   .chip .mini .msym{ flex:1; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; color:#f4f7fc; }
   .chip .mlabel{ font-size:11px; color:#c4cbdb; margin-top:4px; }
+    /* ===== 새해 출석 ===== */
+    .ny-btn{ display:block; width:100%; margin:12px auto 0; padding:16px; border-radius:16px; background:linear-gradient(100deg,#1d4ed8 0%,#2563eb 45%,#0ea5e9 100%); color:#fff; font-size:18px; font-weight:800; border:none; cursor:pointer; box-shadow:0 6px 18px rgba(37,99,235,.35); }
+    .ny-card{ max-width:440px; width:100%; background:var(--panel); border:1.5px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:18px; max-height:86vh; overflow:auto; }
+    .ny-title{ text-align:center; font-size:21px; font-weight:800; }
+    .ny-sub{ text-align:center; font-size:13px; color:var(--ink-soft); margin:6px 0 14px; }
+    .ny-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .ny-cell{ position:relative; background:#171a22; border:1.5px solid var(--line); border-radius:12px; padding:8px 4px; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .ny-cell .ny-no{ position:absolute; top:3px; left:6px; font-size:11px; color:var(--ink-soft); }
+    .ny-cell .ny-rw{ font-size:13px; font-weight:700; margin-top:6px; }
+    .ny-cell .ny-soon{ font-size:10px; color:#fb923c; margin-top:2px; }
+    .ny-cell.got{ opacity:.5; }
+    .ny-cell.got .ny-check{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px; color:#22c55e; }
+    .ny-cell.today{ border-color:#5eead4; box-shadow:0 0 0 2px rgba(94,234,212,.5); background:#15241f; }
+    .ny-cell.skin{ border-color:#f472b6; }
+    /* ===== 타이틀 표지 ===== */
+    #cover{ position:fixed; inset:0; z-index:60; cursor:pointer;
+      background:radial-gradient(ellipse 78% 52% at 50% 44%, rgba(45,212,191,.14), transparent 70%), #0e1016;
+      display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+      padding:62px 10px 52px; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+    #cover .cover-title{ font-size:34px; font-weight:900; letter-spacing:-.5px; text-align:center; margin:0; }
+    #cover .cover-fanwrap{ margin:auto 0; transform-origin:center center; }
+    #cover .cover-fan{ position:relative; }
+    #cover .cover-fan .cf{ position:absolute; bottom:0; transform-origin:bottom center; }
+    #cover .cover-fan .cf .card{ pointer-events:none; cursor:default; }
+    #cover .cover-start{ font-size:18px; font-weight:800; color:#5eead4; animation:coverBlink 1.4s ease-in-out infinite; }
+    #cover .cover-ver{ position:absolute; right:14px; bottom:11px; font-size:12px; color:#5b6472; }
+    @keyframes coverBlink{ 0%,100%{opacity:.28;} 50%{opacity:1;} }
+    @keyframes coverFloat{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-7px);} }
+    #cover.cover-out{ animation:coverFadeOut .55s ease forwards; }
+    #cover.cover-out .cf .cf-in{ animation:coverCardUp .55s ease-out forwards !important; }
+    @keyframes coverFadeOut{ from{opacity:1;} to{opacity:0;} }
+    @keyframes coverCardUp{ from{transform:translateY(0); opacity:1;} to{transform:translateY(-40px); opacity:0;} }
 </style>
 </head>
 <body>
@@ -510,7 +542,7 @@ const ELEMENTS = {
         passive:{ kind:"allyAtkUp", value:1, short:"연소 지원", label:"아군 카드의 공격력을 1 높여줘요" }
         },
   N:  { symbol:"N",  name:"질소", number:7,  group:"질소족",   cost:2, atk:1, hp:3,
-        passive:{ kind:"shield", value:1, short:"신선 보존", label:"아군 카드가 받는 피해를 1 줄여줘요" }
+        passive:{ kind:"shield", value:1, short:"신선 보존", label:"아군 카드가 받는 일반 공격 피해를 1 줄여줘요" }
         },
   C:  { symbol:"C",  name:"탄소", number:6,  group:"탄소족",   cost:3, atk:1, hp:3,
         passive:{ kind:"costDown", value:1, short:"탄소 촉매", label:"다른 카드의 소환 비용을 1 줄여줘요 (최소 1)" }
@@ -677,7 +709,7 @@ const DEX = [
   [7,"N","질소",2,15,"과자 봉지에 넣어 과자를 지켜주듯, 아군 카드를 보호해줘요"],
   [8,"O","산소",2,16,"불을 활활 타오르게 하듯, 아군 카드가 더 세게 공격하게 해줘요"],
   [9,"F","플루오린",2,17,"금속도 녹슬게 하는 원소라, 상대의 공격력을 약하게 만들어요"],
-  [10,"Ne","네온",2,18,"액체 네온은 아주 차가운 냉각제로 쓰여요"],
+  [10,"Ne","네온",2,18,"아주 차가운 냉각제로 쓰이는 원소라, 닿기만 해도 상대가 얼어붙어요"],
   [11,"Na","소듐",3,1,"물에 닿으면 터지는 성질이라, 상대 전체를 폭발로 공격해요"],
   [12,"Mg","마그네슘",3,2,"타오르면 눈부시게 빛나는 금속이라, 섬광으로 상대 전체를 눈멀게 해요"],
   [13,"Al","알루미늄",3,13,"가볍고 흔한 금속이라, 어디에나 무난하게 쓸 수 있어요"],
@@ -805,6 +837,9 @@ let clearedStages = {};     // 각 스테이지 클리어 여부 (첫 클리어 
 let eventMode = false;      // 이벤트 스테이지 전투 중(일반·하드코어와 분리)
 let eventCleared = false;   // 이벤트 첫 클리어 여부 (저장)
 let snowOn = true;          // 눈 효과 (저장)
+let attendCount = 0, attendClaimed = 0, freeDraws = 0;      // 새해 출석 (저장)
+let attendLastDate = "", attendMaxDate = "", attendClaimDate = "", attendAutoDate = "";
+let _updPopupPending = false, _nyAutoAfterPopup = false;
 const EVENT_STAGE = { hp:30, deck:["He","Ar","Au","P","O","Sr"], miss:0.15, label:"🎄 크리스마스 이벤트" };
 let gachaCount = 0;         // 뽑기 횟수 (첫 2번 새 원소 확정용)
 let showLog = false;        // 전투 로그 표시 (기본 숨김)
@@ -1271,7 +1306,7 @@ let saveAvailable = false;
 function saveGame(){
   if(!saveAvailable) return;
   try{
-    const data = { owned, stock, deckKeys, stage:(hardcore?normalStage:stage), maxStage, soundOn, useOldNames, mole, crystal, gachaUnlocked, clearedStages, gachaCount, showLog, tutoDone, fusionTutoDone, updatesSeenVersion, hardStage:(hardcore?stage:hardStage), hardMaxStage, hardClearedStages, hardTutoDone, musicOn, musicVol, shakeOn, eventCleared, snowOn, v:1 };
+    const data = { owned, stock, deckKeys, stage:(hardcore?normalStage:stage), maxStage, soundOn, useOldNames, mole, crystal, gachaUnlocked, clearedStages, gachaCount, showLog, tutoDone, fusionTutoDone, updatesSeenVersion, hardStage:(hardcore?stage:hardStage), hardMaxStage, hardClearedStages, hardTutoDone, musicOn, musicVol, shakeOn, eventCleared, snowOn, attendCount, attendClaimed, freeDraws, attendLastDate, attendMaxDate, attendClaimDate, attendAutoDate, v:1 };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   }catch(e){}
 }
@@ -1299,6 +1334,13 @@ function loadGame(){
     if(data.shakeOn !== undefined) shakeOn = data.shakeOn;
     if(data.eventCleared !== undefined) eventCleared = data.eventCleared;
     if(data.snowOn !== undefined) snowOn = data.snowOn;
+    if(data.attendCount !== undefined) attendCount = data.attendCount;
+    if(data.attendClaimed !== undefined) attendClaimed = data.attendClaimed;
+    if(data.freeDraws !== undefined) freeDraws = data.freeDraws;
+    if(data.attendLastDate !== undefined) attendLastDate = data.attendLastDate;
+    if(data.attendMaxDate !== undefined) attendMaxDate = data.attendMaxDate;
+    if(data.attendClaimDate !== undefined) attendClaimDate = data.attendClaimDate;
+    if(data.attendAutoDate !== undefined) attendAutoDate = data.attendAutoDate;
     if(data.mole !== undefined) mole = data.mole;
     if(data.crystal !== undefined) crystal = data.crystal;
     if(data.stock && typeof data.stock==="object") stock = data.stock;
@@ -1321,7 +1363,7 @@ function clearSave(){
 const COIN_CAP = 100000, COIN_WARN = 95000;
 function coinCapReset(){
   stage=1; maxStage=1; owned=["H","O","N","C"]; deckKeys=null;
-  mole=0; crystal=0; stock={}; gachaUnlocked=false; clearedStages={}; gachaCount=0; eventCleared=false;
+  mole=0; crystal=0; stock={}; gachaUnlocked=false; clearedStages={}; gachaCount=0; eventCleared=false; attendCount=0; attendClaimed=0; freeDraws=0; attendLastDate=""; attendMaxDate=""; attendClaimDate=""; attendAutoDate="";
   tutoDone=false; fusionTutoDone=false; tutoStep=0;
   try{ clearSave(); }catch(e){}
 }
@@ -1538,10 +1580,72 @@ function chipHTML(k){
       <div class="msym" style="background:linear-gradient(180deg, ${g.band} -40%, #1e2532 60%)">${e.symbol}</div></div>
     <div class="mlabel">${elName(e.name)}</div></div>`;
 }
+let _coverEntered = false;
+let _coverTransitioning = false;
+var COVER_EXCLUDE = ["Es","Pu"];
+function coverPickKeys(){
+  var pool = Object.keys(ELEMENTS).filter(function(k){ return COVER_EXCLUDE.indexOf(k)<0; });
+  var pick=[];
+  while(pick.length<3 && pool.length){ pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); }
+  return pick;
+}
+function coverTryUpdatePopup(){
+  if(UPDATES_ENABLED && tutoDone && !updatesPopupShown && updatesSeenVersion!==APP_VERSION && UPDATES.length && UPDATES[0].version===APP_VERSION){ updatesPopupShown=true; _updPopupPending=true; setTimeout(showUpdatePopup, 250); }
+}
+function showCover(onEnter){
+  hideTip();
+  try{ checkNewVersion(); }catch(e){}
+  var S=1.5, BW=92, BH=120, gap=Math.round(BW*S*0.48);
+  var contW=360, contH=Math.round(BH*S)+36, mid=contW/2;
+  var slots=[{x:mid-gap,rot:-15,z:1,d:"0s"},{x:mid,rot:0,z:3,d:".35s"},{x:mid+gap,rot:15,z:1,d:".7s"}];
+  var keys=coverPickKeys();
+  var fan="";
+  for(var i=0;i<3;i++){ var s=slots[i];
+    fan += '<div class="cf" style="left:'+s.x+'px;z-index:'+s.z+';width:'+BW+'px;transform:translateX(-50%) rotate('+s.rot+'deg) scale('+S+');">'
+         +   '<div class="cf-in" style="animation:coverFloat 3.8s ease-in-out '+s.d+' infinite;">' + cardHTML({...makeCard(keys[i])},"observe") + '</div>'
+         + '</div>';
+  }
+  document.getElementById("app").innerHTML =
+    '<div id="cover">'
+    + '<h1 class="cover-title">🧪 원소카드게임</h1>'
+    + '<div class="cover-fanwrap"><div class="cover-fan" style="width:'+contW+'px;height:'+contH+'px;">'+fan+'</div></div>'
+    + '<div class="cover-start">화면을 눌러 시작</div>'
+    + '<div class="cover-ver">v'+APP_VERSION+'</div>'
+    + '</div>';
+  try{
+    var wrap=document.querySelector("#cover .cover-fanwrap");
+    var cs=[].slice.call(document.querySelectorAll("#cover .cover-fan .card"));
+    if(wrap && cs.length){
+      var rs=cs.map(function(c){return c.getBoundingClientRect();});
+      var minL=Math.min.apply(null,rs.map(function(r){return r.left;}));
+      var maxR=Math.max.apply(null,rs.map(function(r){return r.right;}));
+      var w=maxR-minL, avail=window.innerWidth-20;
+      if(w>avail){ wrap.style.transform="scale("+(avail/w).toFixed(3)+")"; }
+    }
+  }catch(e){}
+  var cov=document.getElementById("cover");
+  var go=function(){
+    if(_coverEntered) return; _coverEntered=true;
+    try{ cov.removeEventListener("click", go); }catch(e){}
+    _coverTransitioning = true;
+    try{ document.body.appendChild(cov); }catch(e){}   // #app 재렌더에도 표지 유지
+    (onEnter||showTitle)();                              // 로비 렌더 + 음악 즉시 시작(팝업은 억제)
+    cov.classList.add("cover-out");                      // 카드 떠오르며 사라짐 + 로비 페이드인
+    setTimeout(function(){
+      try{ cov.remove(); }catch(e){}
+      _coverTransitioning = false;
+      try{ coverTryUpdatePopup(); }catch(e){}            // 소식 팝업은 전환 끝난 뒤
+      try{ nyMaybeAutoOpen(); }catch(e){}                // 출석 창도 전환 끝난 뒤
+    }, 560);
+  };
+  cov.addEventListener("click", go);
+}
 function showTitle(){ setMusicZone("lobby"); hideTip(); eventMode=false; try{ checkNewVersion(); }catch(e){}
   const _evt = isEventActive();
   const _snowCv = (_evt && snowOn) ? `<canvas id="snow-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;"></canvas>` : "";
   const _evtBtn = _evt ? `<button class="evt-btn" onclick="startEventBattle()">🎄 크리스마스 이벤트</button>` : "";
+  const _nyOn = isNyActive();
+  const _nyBtn = _nyOn ? `<button class="ny-btn" onclick="showAttend()">📅 새해 출석</button>` : "";
   const deckWarn = needsDeck()
     ? `<div style="margin-bottom:10px; color:#fb923c; font-size:13px; font-weight:700;">⚠️ 원소가 6개를 넘었어요! 도감에서 덱을 짜야 전투할 수 있어요</div>` : "";
   // 내 덱 표시 (덱 미완성이면 자동으로 들어갈 원소들)
@@ -1583,17 +1687,112 @@ function showTitle(){ setMusicZone("lobby"); hideTip(); eventMode=false; try{ ch
         </div>
       </div>
       ${_evtBtn}
+      ${_nyBtn}
       <div class="ver">v${APP_VERSION}</div>
       <div class="save-status">${saveAvailable
         ? '💾 진행 상황이 자동 저장돼요'
         : '⚠️ 이 환경은 저장이 안 돼요 · 파일로 받으면 저장됩니다'}</div>
     </div>`;
   // 새 소식 팝업: 타이틀에서만, 튜토 끝낸 사람만, 접속당 1번, 이 버전 '보지 않기' 안 했을 때
-  if(UPDATES_ENABLED && tutoDone && !updatesPopupShown && updatesSeenVersion!==APP_VERSION && UPDATES.length && UPDATES[0].version===APP_VERSION){ updatesPopupShown=true; setTimeout(showUpdatePopup, 250); }
+  nyCheckIn();
+  if(!_coverTransitioning) coverTryUpdatePopup();
+  nyMaybeAutoOpen();
   if(_evt && snowOn) startSnow();
 }
 
 // ---- 크리스마스 이벤트 ----
+// ===== 새해 출석 이벤트 =====
+const NY_REWARDS = [
+  {t:"coin",n:300},{t:"crystal",n:2},{t:"draw",n:1},{t:"coin",n:300},{t:"crystal",n:3},
+  {t:"coin",n:400},{t:"draw",n:1},{t:"crystal",n:3},{t:"coin",n:400},{t:"crystal",n:3},
+  {t:"crystal",n:4},{t:"coin",n:500},{t:"draw",n:1},{t:"skin"}
+];
+function nyDateStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function isNyActive(){ const now=new Date(); const s=new Date(2027,0,1,0,0,0); const e=new Date(2027,0,16,23,59,59); return now>=s && now<=e; }
+function nyCheckIn(){
+  if(!isNyActive()) return;
+  const today = nyDateStr(new Date());
+  if(attendMaxDate && today <= attendMaxDate) return;   // 같은 날·과거(시계 되돌림)면 출석 안 침
+  if(attendCount < 14) attendCount++;                   // 누적 (빠져도 이어서)
+  attendLastDate = today; attendMaxDate = today;
+  saveGame();
+}
+function nyRewardText(r){
+  if(!r) return "";
+  if(r.t==="coin") return "🪙 "+r.n;
+  if(r.t==="crystal") return "💎 "+r.n;
+  if(r.t==="draw") return "🎁 뽑기";
+  if(r.t==="skin") return "수소 스킨";
+  return "";
+}
+function nyCanClaim(){
+  if(!isNyActive()) return false;
+  const today = nyDateStr(new Date());
+  return attendClaimed < attendCount && attendClaimed < 13 && attendClaimDate !== today;
+}
+function nyClaim(){
+  if(!nyCanClaim()) return;
+  const r = NY_REWARDS[attendClaimed];
+  let msg = "";
+  if(r.t==="coin"){ mole = Math.min(99999, mole + r.n); msg = "🪙 코인 "+r.n+" 획득!"; }
+  else if(r.t==="crystal"){ crystal += r.n; msg = "💎 에너지 결정 "+r.n+" 획득!"; }
+  else if(r.t==="draw"){ freeDraws += (r.n||1); msg = "🎁 무료 뽑기 "+(r.n||1)+"회 획득!"; }
+  attendClaimed++;
+  attendClaimDate = nyDateStr(new Date());
+  saveGame();
+  try{ fx(msg, "#5eead4"); }catch(e){}
+  toast(msg);
+  showAttend();
+}
+function nyOpenNow(){
+  if(!isNyActive()) return;
+  attendAutoDate = nyDateStr(new Date()); saveGame();
+  showAttend();
+}
+function nyMaybeAutoOpen(){
+  if(!isNyActive() || _coverTransitioning) return;
+  if(attendAutoDate === nyDateStr(new Date())) return;
+  if(_updPopupPending || document.getElementById("upd-popup")){ _nyAutoAfterPopup = true; return; }
+  setTimeout(nyOpenNow, 300);
+}
+function nyClose(){ const ov=document.getElementById("ny-popup"); if(ov) ov.remove(); }
+function showAttend(){
+  if(!isNyActive()){ toast("출석 이벤트 기간이 아니에요"); return; }
+  const today = nyDateStr(new Date());
+  let cells = "";
+  for(let i=0;i<14;i++){
+    const r = NY_REWARDS[i];
+    const got = i < attendClaimed;
+    const isToday = (i === attendClaimed) && nyCanClaim();
+    const isSkin = (r.t==="skin");
+    let cls = "ny-cell";
+    if(got) cls += " got";
+    if(isToday) cls += " today";
+    if(isSkin) cls += " skin";
+    const body = isSkin
+      ? '<div class="ny-rw">수소 스킨</div><div class="ny-soon">준비 중</div>'
+      : '<div class="ny-rw">'+nyRewardText(r)+'</div>';
+    const check = got ? '<div class="ny-check">✓</div>' : '';
+    cells += '<div class="'+cls+'"><div class="ny-no">'+(i+1)+'</div>'+body+check+'</div>';
+  }
+  let btn;
+  if(nyCanClaim()) btn = '<button class="btn-primary" style="width:100%;" onclick="nyClaim()">오늘 보상 받기</button>';
+  else if(attendClaimDate===today && attendClaimed<attendCount) btn = '<button class="btn-disabled" style="width:100%;" disabled>오늘은 이미 받았어요</button>';
+  else if(attendClaimed>=13) btn = '<button class="btn-disabled" style="width:100%;" disabled>수소 스킨은 준비 중이에요</button>';
+  else btn = '<button class="btn-disabled" style="width:100%;" disabled>다음 출석일에 받을 수 있어요</button>';
+  const old=document.getElementById("ny-popup"); if(old) old.remove();
+  const ov = document.createElement("div");
+  ov.id = "ny-popup";
+  ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;";
+  ov.innerHTML = '<div class="ny-card">'
+    + '<div class="ny-title">📅 새해 출석 이벤트</div>'
+    + '<div class="ny-sub">출석 '+attendCount+'일째 · 14번 출석하면 마지막 보상!</div>'
+    + '<div class="ny-grid">'+cells+'</div>'
+    + '<div style="margin-top:14px;">'+btn+'</div>'
+    + '<button class="btn-ghost" style="margin-top:10px;width:100%;" onclick="nyClose()">닫기</button>'
+    + '</div>';
+  document.body.appendChild(ov);
+}
 function isEventActive(){
   const now = new Date();
   const start = new Date(2026,11,25,0,0,0);
@@ -1665,7 +1864,7 @@ function toggleSnow(){ snowOn=!snowOn; saveGame(); showSettings(); }
 
 // 친구 대결 메인 화면
 function showGacha(){ setMusicZone("lobby");
-  const canDraw = mole >= GACHA_COST;
+  const canDraw = freeDraws>0 || mole >= GACHA_COST;
   const canExchange = crystal >= CRYSTAL_FOR_ELEMENT;
   document.getElementById("app").innerHTML = `
     <div style="text-align:center; padding-top:20px;">
@@ -1677,7 +1876,7 @@ function showGacha(){ setMusicZone("lobby");
       <div class="gacha-box">
         <div style="font-size:56px; margin-bottom:10px;">🎲</div>
         <div style="font-size:14px; color:var(--ink-soft); margin-bottom:16px;">양성자를 모아 원소를 뽑아요!<br>이미 가진 원소가 나오면 💎 에너지 결정으로 바뀌어요</div>
-        <button class="${canDraw?'btn-primary':'btn-disabled'}" ${canDraw?'onclick="doGacha()"':'disabled'} style="font-size:17px;">뽑기 (🪙${GACHA_COST})</button>
+        <button class="${canDraw?'btn-primary':'btn-disabled'}" ${canDraw?'onclick="doGacha()"':'disabled'} style="font-size:17px;">${freeDraws>0?`무료 뽑기 (${freeDraws}회)`:`뽑기 (🪙${GACHA_COST})`}</button>
         ${!canDraw?`<div style="font-size:12px;color:#fb923c;margin-top:8px;">코인이 부족해요 (전투에서 벌 수 있어요)</div>`:""}
       </div>
       <div class="gacha-box" style="margin-top:14px;">
@@ -1714,8 +1913,9 @@ const GC_SYMBOL = 520;   // 4. 기호 날아듦
 const GC_AFTER  = 1450;  // 6. 터진 후 결과 화면까지 (현재 뽑기와 동일 — 배율 적용 안 함)
 const GACHA_TIME_SCALE = 2.0;  // 낙하~터짐 구간 전체 배율. 1.0=수정 전 속도, 2.0=2배. (GC_AFTER엔 미적용)
 function doGacha(){
-  if(mole < GACHA_COST){ toast("코인이 부족해요"); return; }
-  mole -= GACHA_COST;
+  var useFree = freeDraws > 0;
+  if(!useFree && mole < GACHA_COST){ toast("코인이 부족해요"); return; }
+  if(useFree){ freeDraws--; } else { mole -= GACHA_COST; }
   gachaCount++;
   // 뽑기 풀 = 우라늄(보스 전용) 제외 모든 원소
   const allKeys = Object.keys(ELEMENTS).filter(k=>!SPECIAL_KEYS.includes(k));
@@ -1964,7 +2164,7 @@ function showGachaResult(){ setMusicZone("lobby");
       <h1 style="font-size:32px;">${elName(e.name)}</h1>
       ${msg}
       <div style="margin-top:20px; display:flex; gap:10px; justify-content:center;">
-        ${mole>=GACHA_COST?`<button class="btn-primary" onclick="doGacha()">또 뽑기 (🪙${GACHA_COST})</button>`:""}
+        ${(freeDraws>0||mole>=GACHA_COST)?`<button class="btn-primary" onclick="doGacha()">${freeDraws>0?`무료 뽑기 (${freeDraws}회)`:`또 뽑기 (🪙${GACHA_COST})`}</button>`:""}
         <button class="btn-ghost" onclick="showGacha()">← 뽑기 화면</button>
       </div>
     </div>`;
@@ -2007,7 +2207,7 @@ function doExchange(key){
 // 새 공지 추가: 아래 배열 '맨 앞'에 { version, date, items:[{title, body}, ...] } 한 칸을 넣으면 됩니다.
 //   - 번호(1. 2. ...)는 자동으로 붙어요.  - body 안에서 \n 으로 줄바꿈해요(2~3줄 권장).
 // ============================================================
-const APP_VERSION = "2.4.0";                              // 게임 버전
+const APP_VERSION = "2.5.0";                              // 게임 버전
 // 버전 비교: a >= b ? 숫자 부분을 나눠서 비교 (1.1.0, 1.10.0 도 올바르게)
 function verGE(a, b){
   const pa=String(a).split('.').map(n=>parseInt(n,10)||0), pb=String(b).split('.').map(n=>parseInt(n,10)||0);
@@ -2056,6 +2256,11 @@ function showPvpVerMismatch(){
   document.body.appendChild(ov);
 }
 const UPDATES = [
+  { version:"2.5.0", date:"2027-01-01", items:[
+    { title:"새해 출석 이벤트", body:"1월 1일부터 1월 16일까지 새해 출석 이벤트를 진행합니다\n출석할 때마다 보상을 받을 수 있고, 14번 출석하면 마지막 보상을 받을 수 있습니다\nHappy New Year!" },
+    { title:"표지 화면 추가", body:"게임을 켜면 이제 로비가 아닌 새로 만든 표지 화면으로 시작합니다\n표지의 원소는 계속 바뀝니다" },
+    { title:"에너지 규칙 변경", body:"다음 턴 시작 때 에너지가 최대치보다 많이 남아 있으면 줄이지 않고 그대로 두게 바꿨습니다" },
+  ]},
   { version:"2.4.0", date:"2026-12-25", items:[
     { title:"크리스마스 이벤트", body:"12월 25일부터 1월 7일까지 2주 동안 크리스마스 이벤트를 진행하고 있습니다\n한정 원소로 네온을 얻을 수 있으니 많은 참여 부탁드리고 연말 잘 보내시기 바랍니다." },
     { title:"신규 원소 1종 추가", body:"네온: 냉각\n자세한 설명은 인게임에서 확인하실 수 있습니다." },
@@ -2163,6 +2368,8 @@ function showUpdatePopup(){
 function closeUpdatePopup(dontShowAgain){
   const ov=document.getElementById("upd-popup"); if(ov) ov.remove();
   if(dontShowAgain){ updatesSeenVersion = APP_VERSION; saveGame(); }  // 이 버전은 다시 안 띄움
+  _updPopupPending=false;
+  if(_nyAutoAfterPopup){ _nyAutoAfterPopup=false; setTimeout(nyOpenNow, 200); }
 }
 function showSettings(){
   document.getElementById("app").innerHTML = `
@@ -2798,7 +3005,7 @@ async function tutoEnemyTurn(){
   await wait(500);
   if(!G) return;
   // 내 턴으로
-  G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, G.me.maxEnergy + (G.me.solarPending||0)); G.me.solarPending = 0;
+  G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, Math.max(G.me.energy + (G.me.solarPending||0), G.me.maxEnergy)); G.me.solarPending = 0;
   drawFor(G.me, "당신");
   G.me.field.forEach(c=>{ c.canAttack=true; c.hasAttacked=false; });
   G.turn="me"; G.turnCount++; busy=false;
@@ -2925,7 +3132,7 @@ function startBossPhase2(){
 }
 function runBotFirstTurn(){
   G.turn="en"; busy=true; renderBattle();
-  setTimeout(async ()=>{ if(!G) return; try{ await enemyTurn(); }catch(err){ console.error("봇 선공 턴 오류:", err); if(G){ G.me.maxEnergy=Math.min(MAX_ENERGY,G.me.maxEnergy+1); G.me.energy=Math.min(20,G.me.maxEnergy+(G.me.solarPending||0)); G.me.solarPending=0; drawFor(G.me,"당신"); G.me.field.forEach(c=>{c.canAttack=true;c.hasAttacked=false;c.flashStunned=false;}); G.turn="me"; G.turnCount++; busy=false; renderBattle(); } } }, 450);
+  setTimeout(async ()=>{ if(!G) return; try{ await enemyTurn(); }catch(err){ console.error("봇 선공 턴 오류:", err); if(G){ G.me.maxEnergy=Math.min(MAX_ENERGY,G.me.maxEnergy+1); G.me.energy=Math.min(20,Math.max(G.me.energy+(G.me.solarPending||0),G.me.maxEnergy)); G.me.solarPending=0; drawFor(G.me,"당신"); G.me.field.forEach(c=>{c.canAttack=true;c.hasAttacked=false;c.flashStunned=false;}); G.turn="me"; G.turnCount++; busy=false; renderBattle(); } } }, 450);
 }
 function doBossPhase2Swap(isTi){
   // 2페이즈: 상대 새로 + 내 필드·손패·에너지 초기화 (맨바닥부터!)
@@ -4195,7 +4402,7 @@ async function endTurn(){
     // 봇 턴 중 에러가 나도 멈추지 않고 내 턴으로 복구
     console.error("봇 턴 오류:", err);
     if(G){
-      G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, G.me.maxEnergy + (G.me.solarPending||0)); G.me.solarPending = 0;
+      G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, Math.max(G.me.energy + (G.me.solarPending||0), G.me.maxEnergy)); G.me.solarPending = 0;
       drawFor(G.me, "당신");
       G.me.field.forEach(c=>{ c.canAttack=true; c.hasAttacked=false; c.flashStunned=false; });
       G.turn="me"; G.turnCount++; busy=false;
@@ -4234,7 +4441,7 @@ async function enemyTurn(){
   applyRadiation(G.en, "상대", "en");
   renderBattle();
   if(checkEnd()) return;
-  G.en.maxEnergy = Math.min(MAX_ENERGY, G.en.maxEnergy+1); G.en.energy = Math.min(20, G.en.maxEnergy + (G.en.solarPending||0)); G.en.solarPending = 0;
+  G.en.maxEnergy = Math.min(MAX_ENERGY, G.en.maxEnergy+1); G.en.energy = Math.min(20, Math.max(G.en.energy + (G.en.solarPending||0), G.en.maxEnergy)); G.en.solarPending = 0;
   drawFor(G.en, "상대");
   G.en.field.forEach(c=>{
     if(c.flashStunned || c.frozen){ c.canAttack=false; c.hasAttacked=true; c.flashStunned=false; c.frozen=false; }
@@ -4567,7 +4774,7 @@ async function enemyTurn(){
   await wait(600);
   if(!G) return;
   log("— 상대 턴 종료 —");
-  G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, G.me.maxEnergy + (G.me.solarPending||0)); G.me.solarPending = 0;
+  G.me.maxEnergy = Math.min(MAX_ENERGY, G.me.maxEnergy+1); G.me.energy = Math.min(20, Math.max(G.me.energy + (G.me.solarPending||0), G.me.maxEnergy)); G.me.solarPending = 0;
   drawFor(G.me, "당신");
   G.me.field.forEach(c=>{
     if(c.flashStunned || c.frozen){ c.canAttack=false; c.hasAttacked=true; c.flashStunned=false; c.frozen=false; }
@@ -4835,6 +5042,7 @@ function resetGame(){
   deckKeys = null;
   mole = 0; crystal = 0; gachaUnlocked = false; clearedStages = {}; gachaCount = 0;
   tutoDone = false; fusionTutoDone = false; tutoStep = 0;
+  attendCount=0; attendClaimed=0; freeDraws=0; attendLastDate=""; attendMaxDate=""; attendClaimDate=""; attendAutoDate="";
   hideTutoGuide();
   clearSave();
   slideIdx = 0;
@@ -5518,7 +5726,7 @@ function pvpTurnStartDamage(next){
 function pvpStartTurn(side){
   const P=G[side];
   P.maxEnergy=Math.min(MAX_ENERGY, P.maxEnergy+1);
-  P.energy=Math.min(20, P.maxEnergy + (P.solarPending||0));
+  P.energy=Math.min(20, Math.max(P.energy + (P.solarPending||0), P.maxEnergy));
   P.solarPending=0;
   if(P.deck.length===0){ const nd = (side==="me") ? buildPlayerDeck() : buildDeck((G.enKeys&&G.enKeys.length)?G.enKeys:["H","O","N","C"]); P.deck = trimDeckToCopies(nd, P); }  // 이미 나와 있는 카드 제외
   if(P.deck.length && P.hand.length<HAND_MAX){ P.hand.push(P.deck.shift()); }
@@ -5719,6 +5927,7 @@ const hasSave = loadGame();
 if(hasSave && clearedStages && clearedStages[20] && !owned.includes("Ti") && mole < COIN_CAP){
   owned.push("Ti"); saveGame();   // 20스테 깬 기록 있으면 티타늄 복구(정상 보유)
 }
+function _bootEnter(){
 if(hasSave && mole >= COIN_CAP){
   coinCapReset();                 // 핵 감지 → 처음 상태로
   renderTutorial();
@@ -5728,6 +5937,9 @@ if(hasSave && mole >= COIN_CAP){
 } else {
   renderTutorial();  // 새 게임: 튜토리얼부터
 }
+}
+showCover(_bootEnter);
+
 </script>
 </body>
 </html>
